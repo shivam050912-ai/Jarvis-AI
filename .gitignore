@@ -1,0 +1,9 @@
+*.db
+*.jks
+*.b64
+__pycache__/
+workspace/
+android/**/build/
+android/.gradle/
+*.keystore
+*.db-journal
