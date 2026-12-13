@@ -40,7 +40,7 @@ class BridgeTest(unittest.TestCase):
 
     def test_chat_and_persistence(self):
         self.assertIn("Hello", bridge.send("hello"))
-        self.assertIn("0.2.3", bridge.send("who are you"))
+        self.assertIn("0.2.4", bridge.send("who are you"))
         bridge.send("teach sky = blue")
         self.restart()
         self.assertIn("blue", bridge.send("what is sky"))

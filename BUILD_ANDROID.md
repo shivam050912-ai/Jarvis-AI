@@ -1,4 +1,4 @@
-# JARVIS Android 0.2.3 (Android 7+, arm64-v8a / x86_64)
+# JARVIS Android 0.2.4 (Android 7+, arm64-v8a / x86_64)
 
 ## Build from Termux
 1. Create an empty GitHub repo named JARVIS.
@@ -19,7 +19,7 @@
        gh secret set KEYSTORE_PASSWORD
        base64 -w0 ~/jarvis.jks | gh secret set KEYSTORE_B64
 
-Keep jarvis.jks safe and never commit it. Release: `git tag v0.2.3 && git push origin v0.2.3`
+Keep jarvis.jks safe and never commit it. Release: `git tag v0.2.4 && git push origin v0.2.4`
 
 ## Bring Termux memory
 Copy database/seia_stack.db to Downloads, then Settings > Import database.
