@@ -6,4 +6,4 @@ DB_PATH = Path(os.environ.get("JARVIS_DB_PATH") or ROOT / "database" / "seia_sta
 
 NAME = "JARVIS"
 CREATOR = "Shivam Kumar"
-VERSION = "0.2.3"
+VERSION = "0.2.4"

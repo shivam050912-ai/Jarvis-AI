@@ -1,4 +1,4 @@
-# JARVIS - Version 0.2.3
+# JARVIS - Version 0.2.4
 
 A private, local-first personal assistant: a rule-based Python Brain with SQLite memory, running on each Android phone. No hosted AI model, server or paid service.
 
