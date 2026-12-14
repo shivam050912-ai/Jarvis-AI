@@ -1,0 +1,65 @@
+name: JARVIS Fresh Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android-fresh/**"
+      - ".github/workflows/jarvis-fresh-android.yml"
+      - "core/**"
+      - "intelligence/**"
+      - "memory/**"
+      - "tools/**"
+      - "config/**"
+      - "database/**"
+      - "tests/**"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run JARVIS Python tests
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m unittest discover -s tests -q
+
+      - name: Copy JARVIS brain into fresh Android app
+        run: |
+          PY=android-fresh/app/src/main/python
+          mkdir -p "$PY/database"
+          cp -R core intelligence memory tools config "$PY/"
+          cp database/*.py "$PY/database/"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build fresh Android APK
+        run: gradle -p android-fresh assembleDebug
+
+      - name: Upload fresh APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-7.0.3-FRESH-ANDROID-DEBUG
+          path: android-fresh/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
