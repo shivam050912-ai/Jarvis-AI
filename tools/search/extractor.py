@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.error import HTTPError
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from tools.search.transport import PinnedHTTPTransport
 
@@ -14,6 +14,15 @@ class ExtractedBlock:
 
 
 @dataclass(frozen=True)
+class NotModifiedResult:
+    url: str
+    etag: str = ""
+    http_last_modified: str = ""
+    fetched_at: str = ""
+    not_modified: bool = True
+
+
+@dataclass(frozen=True)
 class ExtractionResult:
     url: str
     title: str
@@ -22,6 +31,14 @@ class ExtractionResult:
     content_type: str
     canonical_url: str = ""
     blocks: tuple = ()
+    links: tuple = ()
+    author: str = ""
+    published_at: str = ""
+    modified_at: str = ""
+    language: str = ""
+    fetched_at: str = ""
+    etag: str = ""
+    http_last_modified: str = ""
 
 
 class _PageParser(HTMLParser):
@@ -45,6 +62,11 @@ class _PageParser(HTMLParser):
         self.title = []
         self.description = ""
         self.canonical = ""
+        self.author = ""
+        self.published_at = ""
+        self.modified_at = ""
+        self.language = ""
+        self.links = []
         self.text = []
         self.skip_stack = []
         self.in_title = False
@@ -89,6 +111,9 @@ class _PageParser(HTMLParser):
             self.skip_stack.append(tag)
             return
 
+        if tag == "html":
+            self.language = attrs.get("lang", "").strip()
+
         if tag == "head":
             self.in_head = True
             return
@@ -98,17 +123,34 @@ class _PageParser(HTMLParser):
             return
 
         if tag == "meta":
-            if attrs.get("name", "").lower() == "description":
-                self.description = attrs.get("content", "").strip()
+            name = attrs.get("name", "").strip().casefold()
+            prop = attrs.get("property", "").strip().casefold()
+            key = prop or name
+            content = attrs.get("content", "").strip()
+            if name == "description":
+                self.description = content
+            elif key in {"author", "article:author", "parsely-author"} and content:
+                self.author = content
+            elif key in {"article:published_time", "datepublished", "date"} and content:
+                self.published_at = content
+            elif key in {"article:modified_time", "datemodified", "last-modified"} and content:
+                self.modified_at = content
 
         if tag == "link":
             if "canonical" in attrs.get("rel", "").lower().split():
                 self.canonical = attrs.get("href", "").strip()
 
+        if tag == "a":
+            href = attrs.get("href", "").strip()
+            if href and not href.casefold().startswith(("javascript:", "mailto:", "tel:", "data:")):
+                self.links.append(href)
+
         if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
             self.start_block(tag, "heading", int(tag[1]))
         elif tag == "li":
             self.start_block(tag, "list_item")
+        elif tag == "tr":
+            self.start_block(tag, "table_row")
         elif tag == "p" and self.active_block_tag != "li":
             self.start_block(tag, "paragraph")
 
@@ -171,15 +213,36 @@ class WebPageExtractor:
         self.max_redirects = max_redirects
         self.transport = transport or PinnedHTTPTransport()
 
-    def extract(self, url):
+    def extract(self, url, timeout=None, max_bytes=None, same_host=False, conditional_headers=None):
+        active_timeout = self.timeout if timeout is None else timeout
+        active_max_bytes = self.max_bytes if max_bytes is None else max_bytes
+        if not isinstance(active_timeout, (int, float)) or isinstance(active_timeout, bool) or active_timeout <= 0:
+            raise ValueError("Timeout must be a positive number")
+        if not isinstance(active_max_bytes, int) or isinstance(active_max_bytes, bool) or active_max_bytes < 1:
+            raise ValueError("Maximum response size must be a positive integer")
+        if not isinstance(same_host, bool):
+            raise TypeError("same_host must be boolean")
+        initial_host = (urlsplit(url).hostname or "").casefold()
         current_url = url
 
         for redirect_count in range(self.max_redirects + 1):
-            response = self.transport.fetch(
-                current_url,
-                timeout=self.timeout,
-                max_bytes=self.max_bytes,
-            )
+            fetch_kwargs = {
+                "timeout": active_timeout,
+                "max_bytes": active_max_bytes,
+            }
+            if conditional_headers:
+                fetch_kwargs["headers"] = conditional_headers
+            response = self.transport.fetch(current_url, **fetch_kwargs)
+
+            if response.status == 304:
+                return NotModifiedResult(
+                    url=current_url,
+                    etag=response.headers.get("ETag", ""),
+                    http_last_modified=response.headers.get("Last-Modified", ""),
+                    fetched_at=__import__("datetime").datetime.now(
+                        __import__("datetime").timezone.utc
+                    ).isoformat(),
+                )
 
             if response.status in self.REDIRECT_CODES:
                 location = response.headers.get("Location")
@@ -187,7 +250,10 @@ class WebPageExtractor:
                     raise ValueError("Redirect has no destination")
                 if redirect_count >= self.max_redirects:
                     raise ValueError("Too many redirects")
-                current_url = urljoin(current_url, location)
+                next_url = urljoin(current_url, location)
+                if same_host and (urlsplit(next_url).hostname or "").casefold() != initial_host:
+                    raise ValueError("Redirect left the permitted host")
+                current_url = next_url
                 continue
 
             if response.status < 200 or response.status >= 300:
@@ -245,6 +311,18 @@ class WebPageExtractor:
                     if parser.canonical else current_url
                 ),
                 blocks=tuple(parser.blocks),
+                links=tuple(dict.fromkeys(
+                    urljoin(current_url, value) for value in parser.links
+                )),
+                author=parser.author,
+                published_at=parser.published_at,
+                modified_at=parser.modified_at,
+                language=parser.language,
+                fetched_at=__import__("datetime").datetime.now(
+                    __import__("datetime").timezone.utc
+                ).isoformat(),
+                etag=response.headers.get("ETag", ""),
+                http_last_modified=response.headers.get("Last-Modified", ""),
             )
 
         raise ValueError("Unable to extract webpage")

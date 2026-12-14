@@ -131,6 +131,14 @@ class ExtractorTests(unittest.TestCase):
         )
         self.assertEqual(result.title, "Memory Research")
 
+    def test_rejects_cross_host_redirect_when_crawler_requests_same_host(self):
+        self.transport.fetch.return_value = self.response(
+            status=302, location="https://other.example/landing"
+        )
+        with self.assertRaises(ValueError):
+            self.extractor.extract("https://example.com/page", same_host=True)
+        self.assertEqual(self.transport.fetch.call_count, 1)
+
     def test_rejects_redirect_without_location(self):
         self.transport.fetch.return_value = self.response(status=302)
         with self.assertRaises(ValueError):
@@ -155,6 +163,26 @@ class ExtractorTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             self.extractor.extract("https://example.com/file")
+
+    def test_conditional_request_returns_not_modified_metadata(self):
+        headers = Message()
+        headers["ETag"] = '"v1"'
+        headers["Last-Modified"] = "Sun, 14 Dec 2025 10:00:00 GMT"
+        self.transport.fetch.return_value = SimpleNamespace(
+            status=304, headers=headers, body=b"", url="https://example.com/page"
+        )
+        result = self.extractor.extract(
+            "https://example.com/page",
+            conditional_headers={"If-None-Match": '"v1"'},
+        )
+        self.assertTrue(result.not_modified)
+        self.assertEqual(result.etag, '"v1"')
+        self.assertTrue(result.fetched_at)
+        self.transport.fetch.assert_called_once_with(
+            "https://example.com/page", timeout=15,
+            max_bytes=2_000_000,
+            headers={"If-None-Match": '"v1"'},
+        )
 
     def test_http_error_propagates(self):
         self.transport.fetch.return_value = self.response(status=404)

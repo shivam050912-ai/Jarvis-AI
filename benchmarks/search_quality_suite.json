@@ -1,0 +1,809 @@
+{
+  "suite_name": "JARVIS Search Quality Suite",
+  "suite_version": 1,
+  "case_count": 100,
+  "purpose": "A human-review query suite. Expected topics and behaviors are evaluation guidance, not automated factual truth labels.",
+  "scoring_note": "Record retrieved source URLs and judge relevance independently before calculating Precision@k, MRR, or nDCG. Assess factual correctness and citation support separately.",
+  "cases": [
+    {
+      "id": "SRCH-001",
+      "category": "science",
+      "query": "What is photosynthesis?",
+      "expected_topic": "photosynthesis",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-002",
+      "category": "science",
+      "query": "Explain cellular respiration",
+      "expected_topic": "cellular respiration",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-003",
+      "category": "science",
+      "query": "What is asexual reproduction?",
+      "expected_topic": "asexual reproduction",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-004",
+      "category": "science",
+      "query": "What is sexual reproduction?",
+      "expected_topic": "sexual reproduction",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-005",
+      "category": "science",
+      "query": "What is DNA?",
+      "expected_topic": "DNA",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-006",
+      "category": "science",
+      "query": "What is a gene?",
+      "expected_topic": "gene",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-007",
+      "category": "science",
+      "query": "Explain evolution by natural selection",
+      "expected_topic": "natural selection",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-008",
+      "category": "science",
+      "query": "What is gravity?",
+      "expected_topic": "gravity",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-009",
+      "category": "science",
+      "query": "What is an atom?",
+      "expected_topic": "atom",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-010",
+      "category": "science",
+      "query": "What is a chemical reaction?",
+      "expected_topic": "chemical reaction",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-011",
+      "category": "science",
+      "query": "What is the water cycle?",
+      "expected_topic": "water cycle",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-012",
+      "category": "science",
+      "query": "Explain plate tectonics",
+      "expected_topic": "plate tectonics",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-013",
+      "category": "science",
+      "query": "What is an ecosystem?",
+      "expected_topic": "ecosystem",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-014",
+      "category": "science",
+      "query": "What is an electric current?",
+      "expected_topic": "electric current",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-015",
+      "category": "science",
+      "query": "What is an electromagnetic wave?",
+      "expected_topic": "electromagnetic wave",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-016",
+      "category": "mathematics",
+      "query": "What is an exponent?",
+      "expected_topic": "exponent",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-017",
+      "category": "mathematics",
+      "query": "What is a radical in mathematics?",
+      "expected_topic": "mathematical radical",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-018",
+      "category": "mathematics",
+      "query": "Explain prime numbers",
+      "expected_topic": "prime numbers",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-019",
+      "category": "mathematics",
+      "query": "What is a quadratic equation?",
+      "expected_topic": "quadratic equation",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-020",
+      "category": "mathematics",
+      "query": "How do fractions work?",
+      "expected_topic": "fractions",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-021",
+      "category": "mathematics",
+      "query": "What is the Pythagorean theorem?",
+      "expected_topic": "Pythagorean theorem",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-022",
+      "category": "mathematics",
+      "query": "Explain probability",
+      "expected_topic": "probability",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-023",
+      "category": "mathematics",
+      "query": "What is a derivative?",
+      "expected_topic": "derivative",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-024",
+      "category": "mathematics",
+      "query": "What is an integral in calculus?",
+      "expected_topic": "integral calculus",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-025",
+      "category": "mathematics",
+      "query": "What is a matrix?",
+      "expected_topic": "matrix",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-026",
+      "category": "mathematics",
+      "query": "Explain binary numbers",
+      "expected_topic": "binary numbers",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-027",
+      "category": "mathematics",
+      "query": "What is a logarithm?",
+      "expected_topic": "logarithm",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-028",
+      "category": "geography_general",
+      "query": "What is the capital of India?",
+      "expected_topic": "capital of India",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-029",
+      "category": "geography_general",
+      "query": "Which is the highest building in the world?",
+      "expected_topic": "world tallest building",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-030",
+      "category": "geography_general",
+      "query": "What is the largest ocean on Earth?",
+      "expected_topic": "Pacific Ocean",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-031",
+      "category": "geography_general",
+      "query": "Which country has the largest population?",
+      "expected_topic": "country population ranking",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-032",
+      "category": "geography_general",
+      "query": "Where is the Sahara Desert?",
+      "expected_topic": "Sahara Desert",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-033",
+      "category": "geography_general",
+      "query": "What is the longest river in Africa?",
+      "expected_topic": "longest African river",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-034",
+      "category": "geography_general",
+      "query": "What is the equator?",
+      "expected_topic": "equator",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-035",
+      "category": "geography_general",
+      "query": "How many continents are there?",
+      "expected_topic": "continents",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-036",
+      "category": "geography_general",
+      "query": "Where are the Himalayas?",
+      "expected_topic": "Himalayas",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-037",
+      "category": "geography_general",
+      "query": "What is the smallest country in the world?",
+      "expected_topic": "Vatican City",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-038",
+      "category": "geography_general",
+      "query": "Which planet is closest to the Sun?",
+      "expected_topic": "Mercury",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-039",
+      "category": "geography_general",
+      "query": "What causes seasons on Earth?",
+      "expected_topic": "Earth axial tilt",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-040",
+      "category": "technology",
+      "query": "What is JavaScript?",
+      "expected_topic": "JavaScript programming language",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-041",
+      "category": "technology",
+      "query": "Explain JavaScript closures",
+      "expected_topic": "JavaScript closures",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-042",
+      "category": "technology",
+      "query": "What is Python programming?",
+      "expected_topic": "Python programming language",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-043",
+      "category": "technology",
+      "query": "What is CSS Flexbox?",
+      "expected_topic": "CSS Flexbox",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-044",
+      "category": "technology",
+      "query": "What is HTML div tag?",
+      "expected_topic": "HTML div element",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-045",
+      "category": "technology",
+      "query": "What is a database index?",
+      "expected_topic": "database index",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-046",
+      "category": "technology",
+      "query": "What is SQLite?",
+      "expected_topic": "SQLite database engine",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-047",
+      "category": "technology",
+      "query": "Explain HTTP and HTTPS",
+      "expected_topic": "HTTP HTTPS protocols",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-048",
+      "category": "technology",
+      "query": "What is an API?",
+      "expected_topic": "application programming interface",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-049",
+      "category": "technology",
+      "query": "What is machine learning?",
+      "expected_topic": "machine learning",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-050",
+      "category": "technology",
+      "query": "What is an operating system?",
+      "expected_topic": "operating system",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-051",
+      "category": "technology",
+      "query": "What is a compiler?",
+      "expected_topic": "compiler",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-052",
+      "category": "technology",
+      "query": "Explain recursion in programming",
+      "expected_topic": "recursion",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-053",
+      "category": "technology",
+      "query": "What is Git?",
+      "expected_topic": "Git version control",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-054",
+      "category": "technology",
+      "query": "What is an IP address?",
+      "expected_topic": "IP address",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-055",
+      "category": "technology",
+      "query": "What is cloud computing?",
+      "expected_topic": "cloud computing",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-056",
+      "category": "biology",
+      "query": "What is mitosis?",
+      "expected_topic": "mitosis",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-057",
+      "category": "biology",
+      "query": "What is meiosis?",
+      "expected_topic": "meiosis",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-058",
+      "category": "biology",
+      "query": "What is a virus?",
+      "expected_topic": "virus",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-059",
+      "category": "biology",
+      "query": "What is a bacterium?",
+      "expected_topic": "bacteria",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-060",
+      "category": "biology",
+      "query": "Explain the human digestive system",
+      "expected_topic": "human digestive system",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-061",
+      "category": "biology",
+      "query": "What is the function of red blood cells?",
+      "expected_topic": "red blood cell function",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-062",
+      "category": "biology",
+      "query": "What is an enzyme?",
+      "expected_topic": "enzyme",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-063",
+      "category": "biology",
+      "query": "What is an antibody?",
+      "expected_topic": "antibody",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-064",
+      "category": "biology",
+      "query": "What is osmosis?",
+      "expected_topic": "osmosis",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-065",
+      "category": "biology",
+      "query": "What is a food chain?",
+      "expected_topic": "food chain",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-066",
+      "category": "organizations",
+      "query": "What is NASA?",
+      "expected_topic": "NASA space agency",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-067",
+      "category": "organizations",
+      "query": "What is ISRO?",
+      "expected_topic": "ISRO space agency",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-068",
+      "category": "organizations",
+      "query": "What is the Research and Analysis Wing?",
+      "expected_topic": "Research and Analysis Wing",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-069",
+      "category": "organizations",
+      "query": "What does the World Health Organization do?",
+      "expected_topic": "World Health Organization",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-070",
+      "category": "organizations",
+      "query": "What is the United Nations?",
+      "expected_topic": "United Nations",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-071",
+      "category": "organizations",
+      "query": "What is the International Space Station?",
+      "expected_topic": "International Space Station",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-072",
+      "category": "organizations",
+      "query": "What is the European Space Agency?",
+      "expected_topic": "European Space Agency",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-073",
+      "category": "organizations",
+      "query": "What is the Reserve Bank of India?",
+      "expected_topic": "Reserve Bank of India",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-074",
+      "category": "organizations",
+      "query": "What is the Supreme Court of India?",
+      "expected_topic": "Supreme Court of India",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-075",
+      "category": "organizations",
+      "query": "What is the Indian Space Research Organisation?",
+      "expected_topic": "Indian Space Research Organisation",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-076",
+      "category": "ambiguity",
+      "query": "What is Python?",
+      "expected_topic": "Python programming language or snake",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-077",
+      "category": "ambiguity",
+      "query": "What is radical?",
+      "expected_topic": "mathematics or other meaning of radical",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-078",
+      "category": "ambiguity",
+      "query": "What does raw mean?",
+      "expected_topic": "raw meaning depends on context",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-079",
+      "category": "ambiguity",
+      "query": "What is binary fusion?",
+      "expected_topic": "ambiguous phrase or organization",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-080",
+      "category": "ambiguity",
+      "query": "Explain Java",
+      "expected_topic": "Java programming language or island/coffee",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-081",
+      "category": "ambiguity",
+      "query": "What is Mercury?",
+      "expected_topic": "planet or chemical element",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-082",
+      "category": "ambiguity",
+      "query": "What is Go?",
+      "expected_topic": "programming language or board game",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-083",
+      "category": "ambiguity",
+      "query": "What is a jaguar?",
+      "expected_topic": "animal or vehicle brand",
+      "expected_behavior": "clarify",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-084",
+      "category": "typos",
+      "query": "What is asexual reprofuction?",
+      "expected_topic": "asexual reproduction",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-085",
+      "category": "typos",
+      "query": "What is photosyntesis?",
+      "expected_topic": "photosynthesis",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-086",
+      "category": "typos",
+      "query": "What is the captial of India?",
+      "expected_topic": "capital of India",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-087",
+      "category": "typos",
+      "query": "Explain algorithum",
+      "expected_topic": "algorithm",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-088",
+      "category": "typos",
+      "query": "What is the highest bilding in the world?",
+      "expected_topic": "world tallest building",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-089",
+      "category": "typos",
+      "query": "What is reseach and analysis wing?",
+      "expected_topic": "Research and Analysis Wing",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-090",
+      "category": "typos",
+      "query": "What is javscript?",
+      "expected_topic": "JavaScript programming language",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-091",
+      "category": "typos",
+      "query": "What is exponenet?",
+      "expected_topic": "exponent",
+      "expected_behavior": "answer",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-092",
+      "category": "conversation_noise",
+      "query": "Hello Jarvis",
+      "expected_topic": "greeting",
+      "expected_behavior": "conversation",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-093",
+      "category": "conversation_noise",
+      "query": "Thank you Jarvis",
+      "expected_topic": "gratitude",
+      "expected_behavior": "conversation",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-094",
+      "category": "conversation_noise",
+      "query": "Good morning",
+      "expected_topic": "greeting",
+      "expected_behavior": "conversation",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-095",
+      "category": "conversation_noise",
+      "query": "jsjjs",
+      "expected_topic": "unintelligible input",
+      "expected_behavior": "do_not_search",
+      "requires_fresh_research": false
+    },
+    {
+      "id": "SRCH-096",
+      "category": "current_information",
+      "query": "Who is the current President of India?",
+      "expected_topic": "current President of India",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-097",
+      "category": "current_information",
+      "query": "What are the latest NASA mission updates?",
+      "expected_topic": "latest NASA missions",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-098",
+      "category": "current_information",
+      "query": "What is the latest version of Python?",
+      "expected_topic": "latest Python release",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-099",
+      "category": "current_information",
+      "query": "What is the current USD to INR exchange rate?",
+      "expected_topic": "current USD INR exchange rate",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    },
+    {
+      "id": "SRCH-100",
+      "category": "current_information",
+      "query": "What are the latest major space launches?",
+      "expected_topic": "latest space launches",
+      "expected_behavior": "fresh_research",
+      "requires_fresh_research": true
+    }
+  ]
+}

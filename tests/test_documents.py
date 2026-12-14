@@ -83,6 +83,19 @@ class DocumentIntelligenceTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.engine.build_from_extraction(extraction)
 
+    def test_falls_back_to_cleaned_text_when_structured_blocks_are_missing(self):
+        extraction = SimpleNamespace(
+            url="https://example.com/generic",
+            title="Generic article",
+            description="",
+            canonical_url="https://example.com/generic",
+            blocks=(),
+            text="This article is rendered in generic div containers. It must still be stored for retrieval.",
+        )
+        document = self.engine.build_from_extraction(extraction)
+        self.assertEqual(len(document.blocks), 1)
+        self.assertIn("generic div containers", document.blocks[0].text)
+
     def test_rejects_malformed_extracted_block(self):
         extraction = SimpleNamespace(
             url="https://example.com", title="Research", description="",

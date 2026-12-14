@@ -1,0 +1,37 @@
+JARVIS 7.0.3 — GitHub APK package verification
+==============================================
+
+Python validation
+-----------------
+- unittest: 785 tests passed with ResourceWarning treated as an error.
+- pytest: 785 passed, 91 subtests passed.
+- Python compileall: passed for root and Android-embedded Python source.
+- Seven Android-only music regression tests passed: ambiguous numbered selection, exact selection, invalid selection, redisplay choices, single-result auto-play, loop on/off and loop-without-track.
+
+Android source validation
+-------------------------
+- Native app module included: com.jarvis.privateassistant.
+- Chaquopy 17.2.0 configured for embedded Python 3.12; min Android API 24.
+- Android Gradle Plugin 8.13.2, Kotlin 2.2.21 and Media3 1.11.1 configured.
+- GitHub workflow provisions JDK 17, Python 3.12, Gradle 8.13, Android SDK Platform 36 and Build Tools 36.0.0.
+- App UI includes text input/send, voice input, chat transcript, music transport controls, loop control and research TXT export.
+- Media3 service supports background playback, queue controls, current-track repeat and queue repeat.
+- Android embedded research engine synchronized with the root focused-search implementation. Android-specific Media3 music adapter remains separate from Termux MPV playback.
+- Android manifest and vector launcher icon XML parsed successfully.
+
+Package hygiene
+---------------
+- Python bytecode and cache directories removed.
+- Local databases, API credentials, voice models, audio files and Android build outputs are excluded.
+- CHECKSUMS.sha256 regenerated for package files. A separate archive SHA-256 file is supplied beside the ZIP.
+
+Not verified in this authoring environment
+-----------------------------------------
+- Android Gradle assembleDebug: not run because this environment has no Gradle executable or Android SDK. GitHub Actions is configured to perform this build on push to main or manual dispatch.
+- Physical-device checks: microphone permission/recognition, audible TTS, real provider availability, audio focus/media notification, document-picker export and background job execution require installation on the target Android device.
+- A production signing key is not embedded. GitHub Actions produces an installable debug-signed APK for personal testing; production signing/Play Store publishing requires the owner's protected signing credentials.
+
+Preservation
+------------
+- Original phone directories and Build 06 baseline were not changed by this packaging operation.
+- No GitHub repository was accessed or modified.

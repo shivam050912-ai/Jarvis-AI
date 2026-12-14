@@ -97,5 +97,35 @@ class RemoteServerTests(unittest.TestCase):
         self.assertTrue(data["closed"])
 
 
+    def test_unicode_api_key_is_compared_as_utf8_without_crashing(self):
+        self.server.api_key = "sëcret-key"
+        status, data = self.request(
+            "/session",
+            "POST",
+            headers={"X-JARVIS-Key": "sëcret-key"},
+        )
+        self.assertEqual(status, 201)
+        self.assertIn("session_token", data)
+
+    def test_chat_processing_exception_returns_generic_500(self):
+        token = self.create_session()
+        session = self.server.session_manager.sessions[token]
+
+        def fail(_message):
+            raise RuntimeError("internal details must not leak")
+
+        session["brain"].process = fail
+        status, data = self.request(
+            "/chat",
+            "POST",
+            {"message": "trigger error"},
+            {"Authorization": "Bearer " + token,
+             "Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 500)
+        self.assertEqual(data["error"], "JARVIS could not process the message.")
+        self.assertNotIn("internal details", str(data))
+
+
 if __name__ == "__main__":
     unittest.main()

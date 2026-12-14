@@ -118,6 +118,31 @@ class TransportTests(unittest.TestCase):
 
     @patch("tools.search.transport.socket.getaddrinfo")
     @patch("tools.search.transport._PinnedHTTPConnection")
+    def test_fetch_sends_only_conditional_headers(self, connection_class, resolve):
+        resolve.return_value = self.dns("93.184.216.34")
+        connection = connection_class.return_value
+        connection.getresponse.return_value = self.make_response()
+        self.transport.fetch(
+            "http://example.com/page",
+            headers={"If-None-Match": '"v1"'},
+        )
+        request_headers = connection.request.call_args.kwargs["headers"]
+        self.assertEqual(request_headers["If-None-Match"], '"v1"')
+
+    def test_rejects_unsafe_conditional_header(self):
+        with self.assertRaises(ValueError):
+            self.transport.fetch(
+                "http://example.com/page",
+                headers={"Authorization": "secret"},
+            )
+        with self.assertRaises(ValueError):
+            self.transport.fetch(
+                "http://example.com/page",
+                headers={"If-None-Match": "bad\r\nInjected: yes"},
+            )
+
+    @patch("tools.search.transport.socket.getaddrinfo")
+    @patch("tools.search.transport._PinnedHTTPConnection")
     def test_rejects_oversized_content_length(
         self, connection_class, resolve
     ):

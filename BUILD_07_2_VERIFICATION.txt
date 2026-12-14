@@ -1,0 +1,34 @@
+JARVIS BUILD 07.2 VERIFICATION
+==============================
+
+Package basis
+-------------
+- Full source package based on JARVIS_GITHUB_READY_BUILD_07_1.zip.
+- Build 06 locked baseline is not included for modification and remains unchanged.
+- No user database, voice model, credentials, downloaded corpus or runtime cache is included.
+
+Automated checks
+----------------
+- unittest: 747 tests passed.
+- pytest: 747 tests passed; 91 subtests passed.
+- Python compilation: python -m compileall -q . (passed).
+- Shell syntax: bash -n scripts/*.sh (passed).
+- Focused TTS, Wikipedia cache/updater and brain fallback suites passed.
+
+Coverage added in Build 07.2
+---------------------------
+- Voice-only text cleanup removes source lists, source URLs, citations and research-status metadata; screen output remains unchanged.
+- Online research misses/errors fall back to available local public knowledge and verified local research; private Stack Memory is only used for personal/explicit recall questions.
+- An explicit fallback message is returned when no useful evidence is found.
+- A separate JARVIS-owned Wikipedia/Wikidata cache is created under ~/.local/share/jarvis/knowledge/knowledge.db by default.
+- MediaWiki RecentChanges imports both new and edited Simple English Wikipedia pages.
+- Linked Wikidata English labels, descriptions and aliases are cached.
+- Cursor-based incremental updates, safe aborts, SQLite backups and a guard against writing to ~/SEIA/database/seia.db are covered by tests.
+- Termux five-day JobScheduler scripts and success-only notification wrapper pass shell syntax checks.
+
+Not executable in this build environment
+----------------------------------------
+- Android Termux JobScheduler registration and persisted-job behaviour.
+- First live Wikimedia/Wikidata sync on the user's device.
+- Android notification permission/display and real microphone/speaker playback.
+- These require the user's Android/Termux installation and network access. Android may delay periodic jobs because of battery/network policy; the five-day interval is approximate.

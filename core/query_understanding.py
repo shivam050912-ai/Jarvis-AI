@@ -18,7 +18,12 @@ class QueryPlan:
 class QueryUnderstandingEngine:
 
     QUESTION_PREFIXES = (
-        "what is ", "what are ", "who is ", "who are ",
+        "what is the full form of ", "what is full form of ",
+        "what's the full form of ", "what's full form of ",
+        "whats the full form of ", "full form of ",
+        "what do you mean by ", "what does ",
+        "what is ", "what are ", "who is ", "who are ", "who was ", "who were ",
+        "which is ", "which are ", "which was ", "which were ",
         "where is ", "where are ", "when is ", "when was ",
         "when did ", "why is ", "why are ", "why does ",
         "why do ", "how is ", "how are ", "how does ",
@@ -67,6 +72,7 @@ class QueryUnderstandingEngine:
             topic = re.sub(r"\b(a|an|the)\s+", "", topic)
 
         topic = re.sub(r"\s+(work|works|operate|operates)$", "", topic).strip()
+        topic = re.sub(r"\s+stand(?:s)?\s+for$", "", topic, flags=re.I).strip()
         return topic or normalized
 
     def understand(self, text, context_topic=None):
@@ -82,6 +88,12 @@ class QueryUnderstandingEngine:
         topic = self.extract_topic(
             normalized, intent, data, context_topic
         )
+        if intent in {"question", "explain"} and context_topic and topic:
+            topic_terms = set(re.findall(r"[a-z0-9]+", topic.casefold()))
+            context_terms = set(re.findall(r"[a-z0-9]+", context_topic.casefold()))
+            if (len(topic_terms) <= 2 and topic_terms
+                    and topic_terms.issubset(context_terms)):
+                topic = context_topic
 
         if intent in {"question", "explain"}:
             search_target = "local"

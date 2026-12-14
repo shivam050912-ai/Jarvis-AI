@@ -93,11 +93,11 @@ class LearningTests(unittest.TestCase):
             "user_taught"
         )
 
-    def test_default_knowledge_has_builtin_source(self):
-        self.assertEqual(
-            self.knowledge.find("HTML div tag")["source"],
-            "built_in"
-        )
+    def test_new_knowledge_base_has_no_seeded_answer_content(self):
+        self.assertIsNone(self.knowledge.find("HTML div tag"))
+        with self.knowledge.connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM knowledge").fetchone()[0]
+        self.assertEqual(count, 0)
 
     def test_knowledge_history_preserves_source(self):
         self.knowledge.save("Python", "Version one")

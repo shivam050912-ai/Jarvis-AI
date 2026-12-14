@@ -3,46 +3,11 @@ from config.settings import DB_PATH
 from database.manager import DatabaseManager
 from memory.text import tokenize
 
-DEFAULT_KNOWLEDGE = {
-    "topic": "HTML div tag",
-    "summary": (
-        "The HTML <div> element is a generic container used to group "
-        "other HTML elements. It has no special semantic meaning by itself."
-    ),
-    "purpose": (
-        "A div groups related content so that the group can be styled with "
-        "CSS, arranged in a page layout, or manipulated with JavaScript. "
-        "It is commonly used to create sections, cards, containers and "
-        "layout wrappers."
-    ),
-    "syntax": (
-        '<div class="card">\n'
-        '    <h2>Welcome</h2>\n'
-        '    <p>This content is inside a div.</p>\n'
-        '</div>'
-    ),
-    "example": (
-        "Here, the div contains a heading and a paragraph. "
-        "The class attribute gives CSS a way to select and style the group."
-    ),
-    "when_to_use": (
-        "Use a div when you need a container for grouping or styling content "
-        "and no more meaningful HTML element fits the purpose."
-    ),
-    "cautions": (
-        "A div is generic and does not describe the meaning of its content. "
-        "For meaningful page sections, prefer semantic elements such as "
-        "<header>, <nav>, <main>, <section>, <article> and <footer> "
-        "when they accurately describe the content."
-    )
-}
-
 class KnowledgeBase:
     def __init__(self, db_path=DB_PATH):
         self.database = DatabaseManager(db_path)
         self.db_path = self.database.db_path
         self.initialize()
-        self.seed_defaults()
 
     def connect(self):
         return self.database.connect()
@@ -106,26 +71,15 @@ class KnowledgeBase:
                     "ALTER TABLE knowledge ADD COLUMN "
                     "review_status TEXT NOT NULL DEFAULT 'needs_review'"
                 )
+            # Earlier builds inserted a demonstration answer into every new
+            # knowledge base. Remove only rows marked as code-seeded; retain
+            # user-taught and verified-research knowledge.
+            db.execute("DELETE FROM knowledge WHERE source = 'built_in'")
+            db.execute("DELETE FROM knowledge_history WHERE source = 'built_in'")
 
     def seed_defaults(self):
-        item = DEFAULT_KNOWLEDGE
-
-        with self.connect() as db:
-            db.execute("""
-                INSERT OR IGNORE INTO knowledge (
-                    topic, summary, purpose, syntax,
-                    example, when_to_use, cautions, source
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                item["topic"],
-                item["summary"],
-                item["purpose"],
-                item["syntax"],
-                item["example"],
-                item["when_to_use"],
-                item["cautions"],
-                "built_in"
-            ))
+        """Retained as a no-op for compatibility; no answer content is seeded."""
+        return None
 
     def find(self, query):
         query_words = tokenize(query)
@@ -176,7 +130,7 @@ class KnowledgeBase:
         if not topic.strip() or not summary.strip():
             raise ValueError("Topic and summary are required.")
 
-        if source not in {"user_taught", "built_in", "verified_research"}:
+        if source not in {"user_taught", "verified_research"}:
             raise ValueError("Invalid knowledge source.")
 
         with self.connect() as db:

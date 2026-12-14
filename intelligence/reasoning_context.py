@@ -11,7 +11,7 @@ class ReasoningContextBuilder:
         "document": ("text",),
     }
 
-    def build(self, results):
+    def build(self, results, promote_local=False):
         evidence = []
 
         for result in results:
@@ -52,12 +52,17 @@ class ReasoningContextBuilder:
                     f"{item.get('id', item.get('topic', 'unknown'))}"
                 )
 
+            evidence_type = (
+                "fact" if promote_local and source_type in {"knowledge", "stack"}
+                else "retrieved"
+            )
+
             try:
                 item_evidence = ReasoningEvidence(
-                text=text,
-                evidence_type="retrieved",
-                source=source,
-                source_id=source_id,
+                    text=text,
+                    evidence_type=evidence_type,
+                    source=source,
+                    source_id=source_id,
                     relevance_score=score,
                 )
             except (TypeError, ValueError):

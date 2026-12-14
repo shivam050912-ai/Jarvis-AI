@@ -26,7 +26,7 @@ class DocumentIngestion:
     def __init__(self, extractor=None, pipeline=None, store=None, evidence_store=None):
         self.extractor = (
             extractor if extractor is not None
-            else WebPageExtractor()
+            else WebPageExtractor(timeout=7)
         )
         self.pipeline = (
             pipeline if pipeline is not None
@@ -50,6 +50,10 @@ class DocumentIngestion:
 
     def ingest_extraction(self, extraction):
         processing = self.pipeline.process(extraction)
+        if not processing.chunks:
+            raise ValueError(
+                "The webpage contained no usable text; the stored document was left unchanged."
+            )
         with self.store.connect() as db:
             document_id = self.store.save(
                 processing,

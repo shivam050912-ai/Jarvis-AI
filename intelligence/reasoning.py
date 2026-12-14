@@ -8,12 +8,16 @@ from memory.text import tokenize
 from intelligence.research_analysis import ResearchAnalyzer
 from intelligence.logical_inference import LogicalInferenceEngine
 from intelligence.reasoning_context import ReasoningContextBuilder
+from intelligence.logical_inference import split_statements
+from intelligence.evidence_matcher import EvidenceMatcher
+from intelligence.verification import CONTRADICTS
 
 
 class ReasoningEngine:
     def __init__(self, research_analyzer=None):
         self.inference_engine = LogicalInferenceEngine()
         self.context_builder = ReasoningContextBuilder()
+        self.evidence_matcher = EvidenceMatcher()
         self.research_analyzer = (
             research_analyzer
             if research_analyzer is not None
@@ -21,7 +25,8 @@ class ReasoningEngine:
         )
 
     def reason_with_rag(
-        self, problem, rag_engine, limit=5, research_report=None
+        self, problem, rag_engine, limit=5, research_report=None,
+        promote_local=False,
     ):
         if not isinstance(problem, ReasoningProblem):
             raise TypeError("Expected a ReasoningProblem.")
@@ -31,7 +36,9 @@ class ReasoningEngine:
             raise ValueError("Limit must be a positive integer.")
 
         results = rag_engine.retrieve(problem.question, limit=limit)
-        evidence = self.context_builder.build(results)
+        evidence = self.context_builder.build(
+            results, promote_local=promote_local
+        )
 
         return self.reason(
             problem,
@@ -83,11 +90,19 @@ class ReasoningEngine:
         steps = []
 
         for index, item in enumerate(evidence):
-            item_words = tokenize(item.text)
-            overlap = query_words & item_words
+            item_words = {word.strip(".") for word in tokenize(item.text)}
+            normalized_query_words = {word.strip(".") for word in query_words}
+            overlap = normalized_query_words & item_words
             evidence_id = item.source_id or str(index)
 
-            if overlap:
+            # A single shared word is not enough to establish relevance for
+            # multi-term questions (e.g. "hello jarvis" vs a band article).
+            required_overlap = (
+                1 if len(query_words) <= 1
+                else max(2, (len(query_words) + 1) // 2)
+            )
+            is_relevant = len(overlap) >= required_overlap
+            if is_relevant:
                 relevant.append(item)
             else:
                 unrelated.append(item)
@@ -113,7 +128,36 @@ class ReasoningEngine:
             if item.evidence_type in {"fact", "inference"}
         )
 
-        if not relevant_facts and relevant:
+        detected_conflicts = list(conflicts)
+        for index, first in enumerate(relevant_facts):
+            for second in relevant_facts[index + 1:]:
+                for first_statement in split_statements(first.text):
+                    for second_statement in split_statements(second.text):
+                        try:
+                            match = self.evidence_matcher.match(
+                                first_statement,
+                                {"id": 0, "text": second_statement},
+                            )
+                        except (TypeError, ValueError):
+                            continue
+                        if match.stance == CONTRADICTS:
+                            detected_conflicts.append({
+                                "first": first_statement,
+                                "second": second_statement,
+                                "first_source": first.source,
+                                "second_source": second.source,
+                                "rationale": match.rationale,
+                            })
+
+        conflicts = tuple(detected_conflicts)
+
+        if conflicts:
+            conclusion_text = (
+                "Conflicting evidence was detected. I cannot select "
+                "one conclusion without further verification."
+            )
+            uncertainty = "high"
+        elif not relevant_facts and relevant:
             conclusion_text = (
                 "Relevant retrieved information is available, "
                 "but it has not been independently verified."

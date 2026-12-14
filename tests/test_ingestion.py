@@ -28,7 +28,7 @@ class DocumentIngestionTests(unittest.TestCase):
         <link rel="canonical" href="/python">
         </head><body>
         <h1>Python</h1>
-        <p>A variable is a named storage location.</p>
+        <p>In Python, a variable is a named storage location.</p>
         <p>Variables are important because programs need data.</p>
         </body></html>"""
 
@@ -119,8 +119,8 @@ class DocumentIngestionTests(unittest.TestCase):
 
         original = self.transport.fetch.return_value
         updated_html = original.body.replace(
-            b"A variable is a named storage location.",
-            b"A function is a reusable block of Python instructions.",
+            b"In Python, a variable is a named storage location.",
+            b"A Python function is a reusable block of Python instructions.",
         )
         self.transport.fetch.return_value = SimpleNamespace(
             status=original.status,
@@ -144,7 +144,7 @@ class DocumentIngestionTests(unittest.TestCase):
         self.assertEqual(self.store.count_documents(), 1)
         updated_chunk = self.store.find_chunks("reusable block")[0]["text"]
         self.assertIn(
-            "A function is a reusable block of Python instructions.",
+            "A Python function is a reusable block of Python instructions.",
             updated_chunk,
         )
 
@@ -208,7 +208,11 @@ class DocumentIngestionTests(unittest.TestCase):
 
     def test_extracted_document_reaches_brain_through_rag(self):
         db_path = Path(self.temp.name) / "brain.db"
-        brain = JARVISBrain(db_path=db_path)
+        brain = JARVISBrain(
+            db_path=db_path,
+            auto_research=False,
+            wikipedia_db_path=Path(self.temp.name) / "wikipedia-fixture-not-present.sqlite",
+        )
         ingestion = DocumentIngestion(
             extractor=self.extractor,
             store=brain.document_store,
@@ -224,6 +228,64 @@ class DocumentIngestionTests(unittest.TestCase):
         self.assertIn("Python Research", answer)
         self.assertIn("https://example.com/page", answer)
         self.assertIn("not yet been independently verified", answer)
+
+    def test_document_title_cannot_make_an_unrelated_section_answer_relevant(self):
+        db_path = Path(self.temp.name) / "competing-brain.db"
+        brain = JARVISBrain(
+            db_path=db_path,
+            auto_research=False,
+            wikipedia_db_path=Path(self.temp.name) / "wikipedia-fixture-not-present.sqlite",
+        )
+        ingestion = DocumentIngestion(
+            extractor=self.extractor,
+            store=brain.document_store,
+        )
+
+        ingestion.ingest_url("https://example.com/python")
+        original = self.transport.fetch.return_value
+        competing_html = b"""<html><head>
+        <title>Python 3.10.4 documentation</title>
+        </head><body>
+        <h1>platform</h1>
+        <p>Platform access lets applications interact with the operating system.</p>
+        </body></html>"""
+        self.transport.fetch.return_value = SimpleNamespace(
+            status=original.status,
+            headers=original.headers,
+            body=competing_html,
+        )
+        ingestion.ingest_url("https://example.com/platform")
+
+        intent, answer = brain.process(
+            "What do you know about Python?"
+        )
+
+        self.assertEqual(intent, "question")
+        self.assertIn("In Python, a variable is a named storage location", answer)
+        self.assertNotIn("Platform access lets applications", answer)
+        self.assertIn("Python Research", answer)
+
+    def test_empty_reingestion_does_not_erase_existing_chunks(self):
+        from tools.search.extractor import ExtractionResult
+        initial = self.ingestion.ingest_url("https://example.com/page")
+        existing_chunks = self.store.count_chunks()
+        self.assertGreater(existing_chunks, 0)
+
+        empty = ExtractionResult(
+            url="https://example.com/page",
+            title="Python Research",
+            description="",
+            text="",
+            content_type="text/html",
+            canonical_url="https://example.com/python",
+            blocks=(),
+        )
+        with self.assertRaisesRegex(ValueError, "no usable text"):
+            self.ingestion.ingest_extraction(empty)
+
+        self.assertEqual(self.store.count_documents(), 1)
+        self.assertEqual(self.store.count_chunks(), existing_chunks)
+        self.assertEqual(self.store.get_document(initial.document_id)["title"], "Python Research")
 
     def test_claim_link_failure_rolls_back_all_ingestion_data(self):
         self.ingestion.claim_store.link_evidence = Mock(

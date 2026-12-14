@@ -45,6 +45,34 @@ class RAGEngineTests(unittest.TestCase):
         result = DocumentPipeline().process(extraction)
         self.documents.save(result)
 
+    def test_public_retrieval_can_exclude_stack_memory(self):
+        self.memory.teach("Python project", "My personal JARVIS project notes.")
+        results = self.rag.retrieve("Python project", include_stack=False)
+        self.assertFalse(any(item["source"] == "stack" for item in results))
+
+    def test_build_context_passes_stack_policy_to_retrieval(self):
+        self.rag.retrieve = Mock(return_value=[])
+        self.rag.build_context("Python", include_stack=False)
+        self.rag.retrieve.assert_called_once_with(
+            "Python", limit=5, include_stack=False
+        )
+
+    def test_retrieve_rejects_non_boolean_stack_policy(self):
+        with self.assertRaises(TypeError):
+            self.rag.retrieve("Python", include_stack="no")
+
+    def test_filters_navigation_heading_lists(self):
+        nav = "\n".join([
+            "- JavaScript Important Keywords",
+            "- JavaScript - this Keyword",
+            "- JavaScript - void Keyword",
+            "- JavaScript - new Keyword",
+            "- JavaScript - var Keyword",
+            "- JavaScript HTML DOM",
+            "- JavaScript - DOM Methods and Properties",
+        ])
+        self.assertTrue(self.rag._is_navigation_chunk(nav))
+
     def test_retrieves_knowledge(self):
         self.knowledge.save(
             "Python",
@@ -108,6 +136,17 @@ class RAGEngineTests(unittest.TestCase):
             "https://example.com/python"
         )
 
+    def test_context_passages_keep_section_scoped_metadata(self):
+        self.add_document("Python variables store values in a program.")
+        context = self.rag.build_context("Python variables")
+
+        passage = next(
+            item for item in context["passages"]
+            if item.get("source") == "document"
+        )
+        self.assertEqual(passage.get("section_title"), "Python Variables")
+        self.assertEqual(passage.get("heading_path"), ("Python Variables",))
+
     def test_empty_context(self):
         context = self.rag.build_context("quantum astronomy")
 
@@ -127,6 +166,34 @@ class RAGEngineTests(unittest.TestCase):
         )
 
         self.assertEqual(results, [])
+
+    def test_conversational_filler_does_not_retrieve_documents(self):
+        self.add_document("Hello Seahorse is a Mexican alternative rock band.")
+        self.assertEqual(self.rag.retrieve("hello"), [])
+        self.assertEqual(self.rag.retrieve("hello jarvis"), [])
+
+    def test_full_javascript_name_is_normalized_before_sql_candidate_search(self):
+        extraction = SimpleNamespace(
+            url="https://example.com/javascript-scope",
+            title="JavaScript Lexical Scope",
+            description="JavaScript scope guide",
+            canonical_url="https://example.com/javascript-scope",
+            blocks=(
+                DocumentBlock("heading", "Lexical Scope", 1),
+                DocumentBlock("paragraph", "Lexical scope controls which variables a JavaScript function can access."),
+            ),
+        )
+        self.documents.save(DocumentPipeline().process(extraction))
+        results = self.rag.retrieve("scope in JavaScript")
+        self.assertTrue(results)
+        self.assertEqual(results[0]["source"], "document")
+        self.assertIn("Lexical scope", results[0]["item"]["text"])
+
+    def test_question_framing_words_do_not_dilute_topic_match(self):
+        words = self.rag._normalize_query_words(
+            "What do you know about Python?"
+        )
+        self.assertEqual(words, {"python"})
 
     def test_invalid_limit(self):
         with self.assertRaises(ValueError):

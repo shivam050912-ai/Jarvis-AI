@@ -15,11 +15,21 @@ class Conversation:
                 "what do you know about <topic>\n"
                 "show memory\n"
                 "what time is it\n"
+                "Answer length: append :short (50-60 words), :deep (70-80), or :long (110-120).\n"
+                "Direct web search: append :online (bypasses local databases).\n"
+                "You can combine search modes, for example: <topic> :online :deep\n"
+                "Web search: search <topic or question>, then open <number>\n"
+                "Local search: search local <topic or question>\n"
+                "Deep research: research <topic or question>\n"
+                "Local index: index status | refresh index\n"
+                "Music: play <song>, play music, search song <name>, pause music, resume music, next song, previous song, stop music.\n"
+                "Local music (Termux): play local music | play local <song>.\n"
+                "If sources do not contain enough detail, I will say so instead of padding an answer.\n"
                 "exit"
             )
 
         if intent == "teach_help":
-            return "Use this format: teach HTML div tag = A div is a block-level container element."
+            return "Use this format: teach topic = information to remember."
 
         if intent == "teach":
             topic, content = data
@@ -37,7 +47,23 @@ class Conversation:
             )
 
         if intent == "creator":
-            return f"My creator is {CREATOR}."
+            return f"{CREATOR} is my creator."
+
+        if intent == "gratitude":
+            return "You're welcome! I'm glad I could help."
+
+        if intent == "acknowledgement":
+            return "Got it. Let me know what you would like to do next."
+
+        if intent == "positive_feedback":
+            return "Thank you! I'm glad I could help."
+
+        if intent == "ok_meaning":
+            return (
+                "OK does not have one universally accepted official full form. "
+                "It is commonly linked to the humorous spelling 'oll korrect', "
+                "meaning 'all correct'."
+            )
 
         if intent == "identity":
             return (
@@ -48,7 +74,14 @@ class Conversation:
             )
 
         if intent == "greeting":
-            return "Hello! JARVIS is online. What shall we work on?"
+            if data in {"good morning", "good afternoon", "good evening", "good night", "good midnight"}:
+                greeting = data.title()
+            else:
+                greeting = "Hello"
+            return f"{greeting}! JARVIS is online. What shall we work on?"
+
+        if intent == "casual":
+            return "I'm here and ready to help. What's on your mind?"
 
         if intent == "time":
             return datetime.now().astimezone().strftime(

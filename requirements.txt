@@ -1,0 +1,2 @@
+# JARVIS external runtime dependency
+requests>=2.31.0,<3.0

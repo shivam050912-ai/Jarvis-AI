@@ -1,4 +1,7 @@
 def explain(item, detailed=False):
+    if not isinstance(item, dict) or not item.get("topic"):
+        return "I do not have a stored explanation for that topic yet. Ask me to research it or teach me the information."
+
     if not detailed:
         sections = [
             ("Overview", "summary"),

@@ -8,7 +8,7 @@ class DocumentBlock:
     level: int = 0
 
     def __post_init__(self):
-        if self.kind not in {"heading", "paragraph", "list_item"}:
+        if self.kind not in {"heading", "paragraph", "list_item", "table_row"}:
             raise ValueError("Unsupported document block type")
         if not isinstance(self.text, str) or not self.text.strip():
             raise ValueError("Block text cannot be empty")
@@ -37,6 +37,13 @@ class StructuredDocument:
     description: str
     blocks: tuple
     sections: tuple
+    author: str = ""
+    published_at: str = ""
+    modified_at: str = ""
+    language: str = ""
+    fetched_at: str = ""
+    etag: str = ""
+    http_last_modified: str = ""
 
 
 class DocumentIntelligence:
@@ -63,15 +70,34 @@ class DocumentIntelligence:
                 raise TypeError("Invalid extracted block")
             blocks.append(DocumentBlock(block.kind, block.text, block.level))
 
+        # Some sites render their article body in generic div containers,
+        # which do not yield structured paragraph blocks. Preserve the
+        # extractor's cleaned text instead of silently storing an empty page.
+        if not blocks:
+            extracted_text = getattr(extraction, "text", "")
+            if extracted_text is not None and not isinstance(extracted_text, str):
+                raise TypeError("Extraction text must be a string")
+            if isinstance(extracted_text, str) and extracted_text.strip():
+                blocks.append(DocumentBlock("paragraph", extracted_text.strip()))
+
         return self.build(
             title=extraction.title.strip() or "Untitled document",
             source_url=extraction.url,
             description=extraction.description,
             canonical_url=extraction.canonical_url,
             blocks=blocks,
+            author=getattr(extraction, "author", ""),
+            published_at=getattr(extraction, "published_at", ""),
+            modified_at=getattr(extraction, "modified_at", ""),
+            language=getattr(extraction, "language", ""),
+            fetched_at=getattr(extraction, "fetched_at", ""),
+            etag=getattr(extraction, "etag", ""),
+            http_last_modified=getattr(extraction, "http_last_modified", ""),
         )
 
-    def build(self, title, source_url, blocks, description="", canonical_url=""):
+    def build(self, title, source_url, blocks, description="", canonical_url="",
+              author="", published_at="", modified_at="", language="",
+              fetched_at="", etag="", http_last_modified=""):
         if not isinstance(title, str) or not title.strip():
             raise ValueError("Document title is required")
         if not isinstance(source_url, str) or not source_url.strip():
@@ -128,6 +154,8 @@ class DocumentIntelligence:
             text = block.text.strip()
             if block.kind == "list_item":
                 text = "- " + text
+            elif block.kind == "table_row":
+                text = "| " + text
 
             current["content"].append(text)
             current["indices"].append(index)
@@ -141,4 +169,11 @@ class DocumentIntelligence:
             description=description.strip(),
             blocks=blocks,
             sections=tuple(sections),
+            author=author,
+            published_at=published_at,
+            modified_at=modified_at,
+            language=language,
+            fetched_at=fetched_at,
+            etag=etag,
+            http_last_modified=http_last_modified,
         )

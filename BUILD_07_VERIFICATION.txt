@@ -1,0 +1,31 @@
+JARVIS Search Engine Build 07 — Verification
+Build date: 2026-12-14
+
+Baseline integrity
+- Build 06 archive SHA-256 verified against BUILD_06_LOCK.txt.
+- Build 07 is a separate package; the original Build 06 ZIP was not modified.
+- Build 06 project files were retained as the base; only the files listed in PACKAGE_MANIFEST.txt were added or changed.
+
+Automated validation (build environment)
+- Python compilation: PASS.
+- unittest with ResourceWarning promoted to an error: 725 tests PASS.
+- pytest: 725 passed, 91 subtests passed.
+- Voice STT/TTS tests use mocked audio capture, Vosk recognition, Piper synthesis and speaker playback.
+- Setup tests verify reuse of previously installed legacy Vosk and Piper model assets.
+- Calculator/query-routing regression tests verify: "what will we 4+6" -> 10; "what will we four plus six" -> 10; ordinary "we" questions are not treated as personal recall.
+- Termux setup script shell syntax: PASS.
+
+Voice architecture
+- STT: Android microphone capture through the Termux:API companion app, FFmpeg to mono 16 kHz PCM WAV, Vosk local recognition.
+- TTS: local Piper Termux CLI with Indian-English Spicor model and SoX raw-audio playback.
+- Voice mode is push-to-talk and manually activated; it is not an always-listening wake-word service.
+- First-time model downloads require internet; inference is local after installation.
+
+Device validation still required
+- This environment cannot validate the user's Android microphone permission, actual captured audio, on-device Vosk runtime compatibility, Piper binary ABI, speaker route, voice naturalness, recognition accuracy or latency.
+- The existing Vosk Python module must be importable by the same Python interpreter that launches JARVIS. Upstream Vosk does not list Android Termux as a supported pip target; the build reuses a working existing Termux/SEIA runtime when available.
+- The Piper Spicor model is published under AGPL-3.0. Review its terms before embedding or redistributing it with a future APK.
+- No universal STT accuracy, zero-error guarantee, or hardware compatibility claim is made.
+
+Data safety
+- No personal databases, Stack Memory DB, legacy ~/SEIA encyclopedia DB, credentials, downloaded models, or unrelated projects are included or modified.

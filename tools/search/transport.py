@@ -5,6 +5,7 @@ import http.client
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from config.settings import VERSION
 from tools.search.quality import SearchQuality
 
 
@@ -72,9 +73,21 @@ class PinnedHTTPTransport:
 
         return addresses
 
-    def fetch(self, url, timeout=15, max_bytes=2_000_000):
+    def fetch(self, url, timeout=15, max_bytes=2_000_000, headers=None):
         if timeout <= 0 or max_bytes <= 0:
             raise ValueError("Timeout and maximum size must be positive")
+        if headers is None:
+            headers = {}
+        if not isinstance(headers, dict):
+            raise TypeError("Request headers must be a dictionary")
+        allowed_conditional = {"if-none-match", "if-modified-since"}
+        safe_headers = {}
+        for name, value in headers.items():
+            key = str(name).strip().casefold()
+            text = str(value).strip()
+            if key not in allowed_conditional or not text or "\r" in text or "\n" in text:
+                raise ValueError("Only safe conditional HTTP headers are supported")
+            safe_headers[key.title() if key == "if-none-match" else "If-Modified-Since"] = text
 
         if not self.quality.validate_url(url):
             raise ValueError("Invalid or unsupported URL")
@@ -115,9 +128,10 @@ class PinnedHTTPTransport:
                     path,
                     headers={
                         "Host": host_header,
-                        "User-Agent": "JARVIS/0.2.2 research assistant",
+                        "User-Agent": f"JARVIS/{VERSION} research assistant",
                         "Accept": "text/html,application/xhtml+xml",
                         "Connection": "close",
+                        **safe_headers,
                     },
                 )
                 response = connection.getresponse()

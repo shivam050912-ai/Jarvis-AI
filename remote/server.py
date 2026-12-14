@@ -53,7 +53,7 @@ class RemoteAPIHandler(BaseHTTPRequestHandler):
         if self.path == "/session":
             supplied = self.headers.get("X-JARVIS-Key", "")
             if not hmac.compare_digest(
-                supplied, self.server.api_key
+                supplied.encode("utf-8"), self.server.api_key.encode("utf-8")
             ):
                 self._send(401, {"error": "Unauthorized."})
                 return
@@ -84,9 +84,15 @@ class RemoteAPIHandler(BaseHTTPRequestHandler):
                 self._send(400, {"error": "Invalid message request."})
                 return
 
-            result = self.server.session_manager.process_text(
-                token, message
-            )
+            try:
+                result = self.server.session_manager.process_text(
+                    token, message
+                )
+            except Exception:
+                self._send(500, {
+                    "error": "JARVIS could not process the message."
+                })
+                return
             if result is None:
                 self._send(401, {"error": "Invalid or expired session."})
                 return

@@ -45,7 +45,7 @@ class ResearchPlanner:
 
     def _broad_research(self, query):
         patterns = (
-            r"^(?:please\s+)?(?:(?:do\s+(?:a\s+)?(?:deep\s+)?research|(?:deep\s+)?research)\s+(?:(?:on|into|about)\s+)?|deep dive into\s+|investigate\s+)(.+?)\s*[?.!]*$",
+            r"^(?:please\s+)?(?:(?:do\s+(?:a\s+)?(?:deep\s+)?research|(?:deep\s+)?research)\s+(?:(?:on|into|about)\s+|(?!and\b|or\b))|deep dive into\s+|investigate\s+)(.+?)\s*[?.!]*$",
         )
 
         for pattern in patterns:

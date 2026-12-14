@@ -28,16 +28,19 @@ class OfflineRetriever:
             / (precision + recall)
         )
 
-    def retrieve(self, query):
+    def retrieve(self, query, include_stack=True):
+        if not isinstance(include_stack, bool):
+            raise TypeError("include_stack must be boolean")
         candidates = []
 
         knowledge_item = self.knowledge.find(query)
         if knowledge_item:
             candidates.append(("knowledge", knowledge_item))
 
-        stack_item = self.memory.find_best(query)
-        if stack_item:
-            candidates.append(("stack", stack_item))
+        if include_stack:
+            stack_item = self.memory.find_best(query)
+            if stack_item:
+                candidates.append(("stack", stack_item))
 
         if not candidates:
             return None

@@ -68,6 +68,8 @@ class DocumentChunker:
                 text = block.text.strip()
                 if block.kind == "list_item":
                     text = "- " + text
+                elif block.kind == "table_row":
+                    text = "| " + text
 
                 units.extend(
                     (piece, block_index)

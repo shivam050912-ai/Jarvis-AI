@@ -3,6 +3,7 @@ from html import unescape
 
 import requests
 
+from config.settings import VERSION
 from tools.search.base import SearchConnector, SearchResult
 
 
@@ -35,7 +36,7 @@ class WikipediaConnector(SearchConnector):
                 "format": "json",
                 "srlimit": self.max_results,
             },
-            headers={"User-Agent": "JARVIS/0.2.2 research assistant"},
+            headers={"User-Agent": f"JARVIS/{VERSION} research assistant"},
             timeout=self.timeout,
         )
         response.raise_for_status()

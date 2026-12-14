@@ -55,11 +55,14 @@ class SearchFanoutTests(unittest.TestCase):
 
         report = manager.search("Python programming language")
 
-        self.assertEqual(len(report.results), 2)
+        self.assertEqual(len(report.results), 1)
         self.assertEqual(
             report.results[0].url,
             "https://example.com/strong"
         )
+        self.assertTrue(any(
+            item["title"] == "Python" for item in report.rejected
+        ))
 
     def test_duplicate_keeps_stronger_result(self):
         manager = SearchManager()

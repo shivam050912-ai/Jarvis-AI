@@ -1,0 +1,28 @@
+JARVIS Search Engine Build 06 — Build Verification
+Build date: 2026-12-14
+
+Scope
+- Fixes test isolation so automated tests never implicitly read the user's ~/SEIA/database/seia.db.
+- Keeps production JARVIS local Wikipedia fallback enabled by default.
+- Explicitly closes the Wikipedia updater SQLite connection, including dry-run paths.
+- Explicitly closes SQLite test handles to avoid ResourceWarnings.
+- Updates Termux installation instructions to the current Build 06 package and test command.
+
+Validation (local package build environment)
+- Python compilation: PASS.
+- unittest: 705 tests PASS, with ResourceWarning promoted to an error.
+- pytest: 705 passed, 88 subtests passed.
+- Simulated real local encyclopedia scenario (HOME contains ~/SEIA/database/seia.db with a Quantum computing article): unittest PASS; pytest PASS.
+- Package-level test after ZIP extraction: PASS.
+- ZIP integrity: PASS.
+- SHA-256 checksums: PASS.
+
+Important limitations
+- Tests are local automated tests; they are not a live web-search accuracy benchmark.
+- The build has not been run on the user's Android/Termux device in this environment.
+- Public provider availability, anti-bot responses, network conditions and Wikimedia rate limits can vary.
+- No absolute bug-free or Google-scale equivalence guarantee is made.
+
+Data safety
+- No user's JARVIS or SEIA database is included in this package.
+- The updater only runs when explicitly invoked and only targets the path supplied or its documented default.

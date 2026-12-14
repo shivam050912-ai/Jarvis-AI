@@ -1,0 +1,26 @@
+JARVIS 7.0.3 — GitHub APK-ready source package
+
+Included:
+- Full JARVIS Python/Termux source, online research stack, local Stack Memory, knowledge updater, voice setup and regression tests.
+- Native Android app with Chaquopy Python Brain bridge, Android-native speech input/output, chat UI, research TXT export and private app data paths.
+- AndroidX Media3 streaming playback, background media service, queue controls, numbered song selection and current-track loop toggle.
+- GitHub Actions workflows for Python validation and automatic Android debug APK generation; tagged releases receive the APK attachment.
+- Updated Android Python research module matching the root focused-search implementation.
+- Build 06 lock file and historical release documentation.
+
+Preserved / deliberately separate:
+- Build 06 lock file and baseline remain untouched.
+- Termux MPV backend remains in the Termux source only; the Android application uses Media3.
+- Termux Vosk/Piper setup remains available; Android uses the device SpeechRecognizer and Android TextToSpeech.
+- The user's live ~/JARVIS, ~/SEIA, and downloads folders are not modified.
+
+Excluded:
+- Personal databases and SQLite sidecars, secrets, API keys, downloaded voice models, generated recordings, logs, Python caches/bytecode, local Gradle state and APK build outputs.
+
+Build path:
+- Extract this ZIP and upload the contents inside JARVIS/ to the repository root.
+- Push to main, then download JARVIS-7.0.3-debug-apk from the successful GitHub Actions run.
+
+Known external validation requirements:
+- Android SDK/Gradle build is delegated to GitHub Actions because they are not installed in the packaging environment.
+- Real device testing and production signing are not claimed by this package.

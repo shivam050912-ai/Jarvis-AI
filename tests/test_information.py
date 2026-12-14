@@ -31,6 +31,67 @@ class InformationExtractorTests(unittest.TestCase):
         self.assertEqual(results[0].term, "Photosynthesis")
         self.assertIn("plants make food", results[0].definition)
 
+    def test_extracts_definition_from_relevant_page_description(self):
+        doc = self.builder.build(
+            title="Photosynthesis - Wikipedia",
+            source_url="https://example.com/photosynthesis",
+            canonical_url="https://example.com/photosynthesis",
+            description=(
+                "Photosynthesis is the process by which green plants convert "
+                "light energy into chemical energy."
+            ),
+            blocks=[DocumentBlock(
+                "paragraph",
+                "Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
+            )],
+        )
+        results = self.extractor.extract(doc)
+        definitions = [item for item in results if item.kind == "definition"]
+        self.assertEqual(len(definitions), 1)
+        self.assertEqual(definitions[0].term, "Photosynthesis")
+        self.assertIn("convert light energy", definitions[0].text)
+        self.assertEqual(definitions[0].section_title, "Page description")
+
+    def test_rejects_long_incidental_clause_as_definition(self):
+        doc = self.builder.build(
+            title="Photosynthesis - Wikipedia",
+            source_url="https://example.com/photosynthesis",
+            canonical_url="https://example.com/photosynthesis",
+            blocks=[DocumentBlock(
+                "paragraph",
+                "Embedded within the stroma are stacks of thylakoids (grana), which are the site of photosynthesis.",
+            )],
+        )
+        results = self.extractor.extract(doc)
+        self.assertFalse(any(item.kind == "definition" for item in results))
+
+    def test_extracts_historical_person_identification_as_definition(self):
+        doc = self.build([
+            DocumentBlock(
+                "paragraph",
+                "Albert Einstein was a theoretical physicist who developed the theory of relativity.",
+            ),
+        ])
+        results = self.extractor.extract(doc)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].kind, "definition")
+        self.assertEqual(results[0].term, "Albert Einstein")
+
+    def test_extracts_subject_led_introductory_definition_candidate(self):
+        doc = self.builder.build(
+            title="Photosynthesis - Wikipedia",
+            source_url="https://example.com/photosynthesis",
+            canonical_url="https://example.com/photosynthesis",
+            blocks=[DocumentBlock(
+                "paragraph",
+                "Photosynthesis, a process found in green plants, converts light energy into stored chemical energy.",
+            )],
+        )
+        results = self.extractor.extract(doc)
+        self.assertTrue(results)
+        self.assertEqual(results[0].kind, "definition")
+        self.assertIn("Photosynthesis", results[0].term)
+
     def test_extracts_key_statement(self):
         doc = self.build([
             DocumentBlock("heading", "Science", 1),

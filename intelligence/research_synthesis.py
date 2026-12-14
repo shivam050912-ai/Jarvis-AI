@@ -1,6 +1,8 @@
 from collections import Counter
 from dataclasses import dataclass, field
 
+from intelligence.research_intelligence import ResearchQueryIntelligence
+
 
 @dataclass(frozen=True)
 class ResearchEvidenceFinding:
@@ -31,7 +33,7 @@ class ResearchSynthesis:
 class ResearchSynthesizer:
     MAX_EVIDENCE_FINDINGS = 8
 
-    def _evidence_findings(self, sources):
+    def _evidence_findings(self, sources, query=""):
         groups = {}
 
         for source in sources:
@@ -51,6 +53,18 @@ class ResearchSynthesizer:
                 kind = getattr(candidate, "kind", "evidence")
                 if not isinstance(kind, str):
                     kind = "evidence"
+                section_title = getattr(candidate, "section_title", "")
+                heading_path = getattr(candidate, "heading_path", ())
+                if not isinstance(heading_path, (tuple, list)):
+                    heading_path = ()
+                scoped_title = " ".join(
+                    part for part in (str(section_title), *map(str, heading_path))
+                    if part
+                )
+                if query and not ResearchQueryIntelligence.evidence_matches(
+                    query, text, scoped_title
+                ):
+                    continue
 
                 key = (kind.casefold(), text.casefold())
                 group = groups.setdefault(key, {
@@ -74,11 +88,6 @@ class ResearchSynthesizer:
                     canonical_url = source_url
                 if canonical_url and canonical_url not in group["canonical_urls"]:
                     group["canonical_urls"].append(canonical_url)
-
-                section_title = getattr(candidate, "section_title", "")
-                heading_path = getattr(candidate, "heading_path", ())
-                if not isinstance(heading_path, (tuple, list)):
-                    heading_path = ()
 
                 section = (section_title, tuple(heading_path))
                 if section != ("", ()) and section not in group["sections"]:
@@ -156,8 +165,12 @@ class ResearchSynthesizer:
             for item in conflicts
         )
 
+        plan = getattr(report, "plan", None)
+        query = getattr(plan, "original", "")
+        if not isinstance(query, str):
+            query = ""
         evidence_findings, omitted_evidence_count = (
-            self._evidence_findings(sources)
+            self._evidence_findings(sources, query=query)
         )
         verification_counts = tuple(sorted(counts.items()))
 

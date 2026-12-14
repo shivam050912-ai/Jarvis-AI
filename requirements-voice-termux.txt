@@ -1,0 +1,3 @@
+# Termux-only fallback runtime for Android Python (Python 3.12+).
+# The setup script installs this automatically when neither Vosk runtime is present.
+vosk-termux==0.0.2

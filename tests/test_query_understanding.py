@@ -27,6 +27,11 @@ class QueryUnderstandingTests(unittest.TestCase):
         )
         self.assertEqual(result.topic, "python function")
 
+    def test_who_was_person_question_extracts_the_person_name(self):
+        result = self.engine.understand("Who was Albert Einstein?")
+        self.assertEqual(result.topic, "albert einstein")
+        self.assertEqual(result.intent, "question")
+
     def test_html_topic(self):
         result = self.engine.understand(
             "What is an HTML div tag?"
@@ -119,6 +124,20 @@ class QueryUnderstandingTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             result.topic = "JavaScript"
 
+
+
+    def test_full_form_query_extracts_only_the_acronym(self):
+        for query in ("full form of ISI", "what is the full form of ISI"):
+            with self.subTest(query=query):
+                self.assertEqual(self.engine.understand(query).topic, "isi")
+
+    def test_meaning_question_removes_conversational_prefix(self):
+        result = self.engine.understand("what do you mean by Gemini")
+        self.assertEqual(result.topic, "gemini")
+
+    def test_stand_for_query_extracts_acronym(self):
+        result = self.engine.understand("what does NASA stand for")
+        self.assertEqual(result.topic, "nasa")
 
 if __name__ == "__main__":
     unittest.main()

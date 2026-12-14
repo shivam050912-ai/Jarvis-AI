@@ -29,11 +29,11 @@ class DocumentPipelineTests(unittest.TestCase):
             DocumentBlock("heading", "Computing", 1),
             DocumentBlock(
                 "paragraph",
-                "A variable is a named storage location."
+                "A variable in computing is a named storage location."
             ),
             DocumentBlock(
                 "paragraph",
-                "Variables are important because programs need data."
+                "Variables in computing are important because programs need data."
             ),
         ])
 
@@ -48,7 +48,7 @@ class DocumentPipelineTests(unittest.TestCase):
         result = self.pipeline.process(self.extraction([
             DocumentBlock(
                 "paragraph",
-                "A database is an organized collection of data."
+                "A database in computing is an organized collection of data."
             ),
         ]))
 
@@ -75,7 +75,7 @@ class DocumentPipelineTests(unittest.TestCase):
             DocumentBlock("heading", "Computing", 2),
             DocumentBlock(
                 "paragraph",
-                "An algorithm is a sequence of instructions."
+                "An algorithm in computing is a sequence of instructions."
             ),
         ]))
 
@@ -88,13 +88,11 @@ class DocumentPipelineTests(unittest.TestCase):
             ("Science", "Computing"),
         )
 
-    def test_empty_document_returns_empty_outputs(self):
+    def test_missing_structured_blocks_use_extracted_text_fallback(self):
         result = self.pipeline.process(self.extraction([]))
 
-        self.assertEqual(result.chunks, ())
-        self.assertEqual(result.candidates, ())
-        self.assertEqual(result.chunk_count, 0)
-        self.assertEqual(result.candidate_count, 0)
+        self.assertGreater(result.chunk_count, 0)
+        self.assertIn("Extracted webpage text", result.chunks[0].text)
 
     def test_invalid_extraction_fails_clearly(self):
         with self.assertRaises(TypeError):
@@ -106,8 +104,8 @@ class DocumentPipelineTests(unittest.TestCase):
         <link rel="canonical" href="/canonical">
         </head><body>
         <h1>Computing</h1>
-        <p>A variable is a named storage location.</p>
-        <p>Variables are important because programs need data.</p>
+        <p>A variable in computing is a named storage location.</p>
+        <p>Variables in computing are important because programs need data.</p>
         </body></html>"""
 
         headers = Message()
@@ -146,7 +144,7 @@ class DocumentPipelineTests(unittest.TestCase):
         result = self.pipeline.process(self.extraction([
             DocumentBlock(
                 "paragraph",
-                "A variable is a named storage location."
+                "A variable in computing is a named storage location."
             ),
         ]))
 

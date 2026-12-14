@@ -1,0 +1,33 @@
+JARVIS Build 07.1 — Verification
+Build date: 2026-12-14
+
+Automated build checks (clean source workspace)
+- Python compileall: PASS.
+- unittest with ResourceWarning promoted to error: 727 tests PASS.
+- pytest: 727 passed; 91 subtests passed.
+- Termux setup script bash syntax: PASS.
+- Test coverage includes upstream Vosk priority and the `vosk_termux` fallback.
+- Test coverage includes model path discovery, microphone conversion control flow,
+  mocked transcription, Piper synthesis/playback flow and voice assistant routing.
+
+Device-side checks reported during development
+- `vosk_termux` imports in Termux Python 3.14 and exposes Model/KaldiRecognizer.
+- The existing Vosk model under the legacy SEIA model directory loaded successfully
+  through `VoskRecognizer._load_model()`.
+- The Spicor ONNX/JSON pair was discovered in the legacy SEIA voices directory.
+- `PiperSpeaker().speak()` completed without a reported process error.
+
+Not yet independently verified on the Android device
+- End-to-end Termux:API microphone recording and transcription of a live utterance.
+- Whether generated speech was audibly heard through the selected Android speaker route.
+- Recognition accuracy, latency and stability across sessions.
+- GitHub Actions execution; the workflow is included but has not yet run in the user's repository.
+
+Build scope and exclusions
+- Build 06 remains separately locked and unchanged.
+- The user's `~/JARVIS`, legacy `~/SEIA` files and databases were not modified.
+- No personal DB, legacy encyclopedia DB, credentials, model weights, recordings,
+  Termux binary packages, runtime cache or Python bytecode is included.
+
+Automated tests are not a substitute for live device validation or a live web-search
+accuracy benchmark. No zero-error or universal speech-recognition guarantee is made.

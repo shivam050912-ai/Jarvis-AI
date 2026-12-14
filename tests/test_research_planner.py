@@ -116,6 +116,12 @@ class ResearchPlannerTests(unittest.TestCase):
                     result.questions,
                 )
 
+    def test_research_and_analysis_is_treated_as_a_topic_not_a_command(self):
+        result = self.planner.plan("research and analysis wing")
+
+        self.assertEqual(result.strategy, "single_question")
+        self.assertEqual(result.questions, ("research and analysis wing",))
+
     def test_deep_research_into_is_recognized(self):
         result = self.planner.plan("Deep research into Python")
 

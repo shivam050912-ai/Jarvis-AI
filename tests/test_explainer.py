@@ -12,6 +12,15 @@ class ExplanationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "knowledge.db"
         self.knowledge = KnowledgeBase(self.db)
+        self.knowledge.save(
+            "HTML div tag",
+            "A div is a generic container used to group HTML content.",
+            purpose="It groups related content for styling and layout.",
+            syntax="<div>content</div>",
+            example="<div class=\"card\">Hello</div>",
+            when_to_use="Use it when a generic block container is needed.",
+            cautions="Prefer semantic elements when they describe the content better.",
+        )
 
     def tearDown(self):
         self.temp.cleanup()

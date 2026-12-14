@@ -69,6 +69,17 @@ class ReasoningEngineTests(unittest.TestCase):
         self.assertEqual(result.uncertainty, "high")
         self.assertIn("Insufficient", result.text)
 
+    def test_single_shared_word_does_not_make_evidence_relevant(self):
+        evidence = ReasoningEvidence(
+            "Hello Seahorse is a Mexican alternative rock band."
+        )
+        result = self.engine.reason(
+            ReasoningProblem("hello jarvis"), [evidence]
+        )
+        self.assertEqual(result.relevant_evidence, ())
+        self.assertEqual(result.unrelated_evidence, (evidence,))
+        self.assertEqual(result.uncertainty, "high")
+
     def test_preserves_assumptions(self):
         result = self.engine.reason(
             ReasoningProblem("Python for AI"),

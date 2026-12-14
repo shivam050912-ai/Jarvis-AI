@@ -93,6 +93,18 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(result["source"], "stack")
         self.assertIn("JARVIS", result["item"]["content"])
 
+
+    def test_public_retrieval_can_exclude_user_stack_memory(self):
+        self.memory.teach("Python project", "My personal project details.")
+        result = self.retrieval.retrieve(
+            "Python project", include_stack=False
+        )
+        self.assertIsNone(result)
+
+    def test_retrieve_rejects_non_boolean_stack_policy(self):
+        with self.assertRaises(TypeError):
+            self.retrieval.retrieve("Python", include_stack="no")
+
     def test_no_match_returns_none(self):
         result = self.retrieval.retrieve(
             "Quantum astronomy mathematics"

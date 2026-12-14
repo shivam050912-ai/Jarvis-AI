@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 
 from intelligence.documents import StructuredDocument
+from intelligence.research_intelligence import ResearchQueryIntelligence
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,8 @@ class InformationExtractor:
     DEFINITION_PATTERN = re.compile(
         r"^(.{2,80}?)\s+"
         r"(is defined as|is known as|refers to|refers|means|"
-        r"are defined as|is\s+(?=a\s|an\s|the\s)|"
+        r"are defined as|was\s+(?=a\s|an\s|the\s)|"
+        r"were\s+(?=a\s|an\s|the\s)|is\s+(?=a\s|an\s|the\s)|"
         r"are\s+(?=a\s|an\s|the\s))(.+)$",
         re.IGNORECASE,
     )
@@ -53,7 +55,11 @@ class InformationExtractor:
         if not term or not definition:
             return None
 
-        if len(term.split()) > 10:
+        # A definition's grammatical subject should be a compact concept or
+        # named entity. Long clause fragments such as
+        # "Embedded within the stroma ... which are the site" are incidental
+        # prose, not a definition of the topic.
+        if len(term.split()) > 6:
             return None
 
         return term, definition
@@ -63,16 +69,73 @@ class InformationExtractor:
             raise TypeError("Expected a StructuredDocument")
 
         candidates = []
+        document_title = re.split(r"\s+(?:[-|—]\s+)", document.title, maxsplit=1)[0]
+        title_terms = set(ResearchQueryIntelligence.normalize_terms(document_title))
+        specific_title_terms = title_terms - {
+            "research", "overview", "summary", "article",
+            "document", "guide", "reference", "notes",
+            "untitled", "wikipedia",
+        }
+
+        # Treat a search-result snippet or page meta description as a candidate
+        # evidence block, but accept only a compact definition whose subject
+        # matches the specifically titled page.
+        for sentence in self._sentences(document.description):
+            definition = self._definition(sentence)
+            if definition is None:
+                continue
+            term_terms = set(ResearchQueryIntelligence.normalize_terms(definition[0]))
+            if specific_title_terms and not (term_terms & specific_title_terms):
+                continue
+            candidates.append(EvidenceCandidate(
+                kind="definition",
+                text=sentence,
+                term=definition[0],
+                definition=definition[1],
+                section_title="Page description",
+                heading_path=(),
+                block_indices=(),
+                source_url=document.source_url,
+                canonical_url=document.canonical_url,
+                score=0.88,
+            ))
+
+        introductory_paragraphs = 0
 
         for section_index, section in enumerate(document.sections):
+            is_intro = (
+                section_index == 0
+                or section.title.strip().casefold() in {"introduction", "overview", "lead"}
+            )
             for block_index in section.block_indices:
                 block = document.blocks[block_index]
 
                 if block.kind == "heading":
                     continue
+                if is_intro and block.kind == "paragraph":
+                    introductory_paragraphs += 1
 
                 for sentence in self._sentences(block.text):
                     definition = self._definition(sentence)
+                    if definition is not None:
+                        term_terms = set(ResearchQueryIntelligence.normalize_terms(definition[0]))
+                        # On a specifically titled page, the subject of a
+                        # definition candidate must connect to the page topic.
+                        if specific_title_terms and not (term_terms & specific_title_terms):
+                            definition = None
+
+                    if definition is None and is_intro and introductory_paragraphs <= 3 and title_terms:
+                        sentence_terms = set(ResearchQueryIntelligence.normalize_terms(sentence))
+                        title_coverage = len(title_terms & sentence_terms) / max(1, len(title_terms))
+                        starts_with_subject = bool(re.match(
+                            r"^" + re.escape(document_title.split()[0]) + r"\b", sentence, re.I
+                        )) if document_title.split() else False
+                        has_definition_cue = bool(re.search(
+                            r"\b(?:is|are|was|were|refers to|means|describes|involves|converts|produces|captures|creates|is the process|is a process|is a type of)\b",
+                            sentence, re.I,
+                        ))
+                        if title_coverage >= 0.67 and starts_with_subject and has_definition_cue:
+                            definition = (document_title, sentence)
 
                     if definition:
                         kind = "definition"

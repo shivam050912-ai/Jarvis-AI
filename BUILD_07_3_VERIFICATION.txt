@@ -1,0 +1,37 @@
+JARVIS BUILD 07.3 VERIFICATION
+==============================
+
+Package basis
+-------------
+- Based on the user's latest Library package JARVIS_GITHUB_READY_BUILD_07_2.zip.
+- Build 06 remains separate and unchanged.
+- No user database, model weights, credentials, downloaded corpus or runtime cache is bundled.
+
+Automated checks
+----------------
+- unittest: 752 tests passed.
+- pytest: 752 passed; 91 subtests passed.
+- Python compileall: passed.
+- bash -n scripts/*.sh: passed.
+
+Build 07.3 additions
+--------------------
+- Crossref search connector added to the multi-provider research engine.
+- Crossref bibliographic records cached in the JARVIS-owned knowledge DB and searchable via local FTS5 retrieval.
+- Crossref cached DOI records refreshed in batches of up to 20 during the five-day updater.
+- Crossref refresh failures do not block Wikipedia/Wikidata refresh and are retried on later scheduled runs.
+- No abstracts are requested or stored.
+- TTS omits Crossref source-record metadata and DOI provenance.
+
+Preservation checks
+-------------------
+- Default knowledge DB path is ~/.local/share/jarvis/knowledge/knowledge.db.
+- Legacy ~/SEIA/database/seia.db is a separate read-only fallback; updater guard remains active.
+- Stack Memory and research-document storage remain separate.
+
+Not executable in this build environment
+----------------------------------------
+- Android JobScheduler registration and persisted execution.
+- Android notification permission/display.
+- First live Wikimedia/Wikidata/Crossref sync on the phone.
+- Real microphone capture and audible speaker playback.

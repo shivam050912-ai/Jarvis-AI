@@ -1,9 +1,47 @@
-*.db
-*.jks
-*.b64
+# Python
 __pycache__/
-workspace/
-android/**/build/
-android/.gradle/
-*.keystore
-*.db-journal
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases and sidecars
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Voice models and temporary recordings
+models/
+voice_models/
+*.onnx
+*.onnx.json
+*.wav
+*.m4a
+*.aac
+*.raw
+
+# Generated reports, logs and build outputs
+reports/
+logs/
+*.log
+build/
+dist/
+*.egg-info/
+.gradle/
+local.properties
+.cxx/
+.externalNativeBuild/
+.DS_Store
