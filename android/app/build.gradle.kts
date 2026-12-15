@@ -46,7 +46,12 @@ chaquopy {
     defaultConfig {
         version = "3.12"
         pip {
-            install("requests>=2.31,<3")
+            options("--retries", "5", "--timeout", "60", "--verbose")
+            install("requests==2.32.5")
+            install("charset-normalizer==3.4.4")
+            install("idna==3.11")
+            install("urllib3==2.6.3")
+            install("certifi==2026.11.20")
         }
     }
 }
