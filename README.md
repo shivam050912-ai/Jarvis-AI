@@ -15,17 +15,23 @@ It is a small independent research/search system, not a replica of Google's priv
 - Bounded same-host crawling with robots.txt checks, depth/page/size/time limits and DNS-pinned requests.
 - Evidence extraction, claim analysis, limited verification, source comparison and downloadable `.txt` research reports.
 - Optional local offline STT/TTS using Termux microphone capture, Vosk and Indian-English Piper Spicor.
-- Online-first music discovery using Audius read-only search/stream endpoints, with optional Jamendo support when the owner supplies a developer client ID. The Android app embeds Media3 for direct streaming, background playback and queue controls; no separate music-player app or saved audio file is required. The Termux CLI retains optional local-file playback.
+- Online-first music discovery using Audius read-only search/stream endpoints, with optional Jamendo support when the owner supplies a developer client ID. Multiple matches are shown as numbered choices; Media3 provides in-app streaming, background playback, queue controls and single-track loop. Jamendo downloads are exposed only when the provider explicitly marks a track downloadable. The Termux CLI retains optional local-file playback.
 - Personal Stack Memory is kept separate from public search queries.
 - A JARVIS-owned offline public-knowledge cache incrementally refreshes new/edited Simple English Wikipedia pages, linked Wikidata entities and cached Crossref bibliographic records; copyrighted Crossref abstracts are excluded and the legacy `~/SEIA` database remains read-only.
 - Voice synthesis strips source lists, URLs, citations and research-status metadata while leaving the on-screen answer and citations intact.
 - Explicit-online failures fall back to available local knowledge stores and always return a non-empty, honest answer when no evidence is found.
 
-## Android app (JARVIS 7.0.3)
+## Android app (JARVIS 7.0.5-dev)
 
-The `android/` project embeds the Python Brain with Chaquopy and uses AndroidX Media3 ExoPlayer/MediaSession for in-app streaming. It includes text commands, push-to-talk using the device speech recognizer with an offline preference, Android text-to-speech, research TXT export, numbered music choices, playback/loop controls, media notification controls, and a persisted five-day knowledge refresh job. The device speech service may still require a supported system recognition engine; offline recognition availability varies by device.
+The `android/` project embeds the Python Brain with Chaquopy and uses AndroidX Media3 ExoPlayer/MediaSession for in-app streaming. It includes text commands, push-to-talk using the device speech recognizer with an offline preference, Android text-to-speech, media notification controls, numbered song selection, single-track loop, provider-authorized Jamendo downloads, research TXT export and a persisted five-day knowledge refresh job. The device speech service may still require a supported system recognition engine; offline recognition availability varies by device.
 
-For an automated APK build, extract this package and upload the contents of the `JARVIS/` folder to the root of a GitHub repository. A push to `main` runs `.github/workflows/android-apk.yml`, which installs JDK 17, Gradle 8.13 and Android SDK 36, then uploads an installable debug APK as a workflow artifact. See `GITHUB_UPLOAD.md` for the exact download steps. The local build output is `android/app/build/outputs/apk/debug/app-debug.apk`.
+The Android app targets Android 16 (API 36) and uses edge-to-edge layout with safe system-bar insets. Voice recognition stays locked through final-result delivery and safely ignores callbacks from cancelled recognizer sessions. Build the debug APK from the `android/` folder using Gradle 8.13, JDK 17 and Android SDK 36:
+
+```bash
+gradle --no-daemon assembleDebug
+```
+
+Every push and pull request runs the Android APK workflow. Before compilation, CI verifies the Android toolchain and Python source mirror, then runs both Python regression suites. A successful workflow verifies the debug APK signature and alignment, then uploads the installable APK plus SHA-256 as a 30-day Actions artifact. See `GITHUB_UPLOAD.md` for repository upload and artifact download steps, and `ANDROID_RELEASE_CHECKLIST.md` for the release/device smoke-test checklist. The local build output is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Requirements
 
@@ -101,7 +107,7 @@ The GitHub Actions workflow runs compilation, unittest, pytest and Termux setup-
 - Evidence verification is limited and does not establish that a source is authoritative.
 - The 100-query manual-review suite requires human judgments; no fixed accuracy percentage is claimed.
 - Voice transcription quality depends on accent, environment and the default small US-English Vosk model.
-- GitHub Actions produces an installable debug-signed APK. A production signing key/Play Store release and real-device end-to-end verification remain separate steps. No always-listening wake-word service is included.
+- The GitHub workflow produces a debug-signed APK for personal installation; a separately signed production release requires a private signing key and GitHub secrets, which must never be committed to this repository. A real-device check is still needed for microphone permissions, speech recognition, media notifications and provider-specific downloads. No always-listening wake-word service is included.
 
 ## Release and repository information
 

@@ -40,8 +40,15 @@ logs/
 build/
 dist/
 *.egg-info/
+.DS_Store
+# Android/Gradle local state and signing material
 .gradle/
+.kotlin/
+.idea/
 local.properties
+*.jks
+*.keystore
+*.hprof
 .cxx/
 .externalNativeBuild/
-.DS_Store
+

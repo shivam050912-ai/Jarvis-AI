@@ -20,7 +20,7 @@ class JarvisPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         player = ExoPlayer.Builder(this).build()
-        player.repeatMode = Player.REPEAT_MODE_ALL
+        player.repeatMode = if (loopEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 currentIndex = player.currentMediaItemIndex
@@ -57,15 +57,15 @@ class JarvisPlaybackService : MediaSessionService() {
             NativeMusicPlayer.ACTION_RESUME -> player.play()
             NativeMusicPlayer.ACTION_NEXT -> player.seekToNextMediaItem()
             NativeMusicPlayer.ACTION_PREVIOUS -> player.seekToPreviousMediaItem()
-            NativeMusicPlayer.ACTION_SET_LOOP -> {
-                val enabled = intent.getBooleanExtra(NativeMusicPlayer.EXTRA_LOOP_ENABLED, false)
-                player.repeatMode = if (enabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
-            }
             NativeMusicPlayer.ACTION_STOP -> {
                 player.stop()
                 player.clearMediaItems()
                 currentIndex = -1
                 stopSelf()
+            }
+            NativeMusicPlayer.ACTION_SET_LOOP -> {
+                loopEnabled = intent.getBooleanExtra(NativeMusicPlayer.EXTRA_ENABLED, false)
+                player.repeatMode = if (loopEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             }
         }
         return super.onStartCommand(intent, flags, startId)
@@ -117,5 +117,7 @@ class JarvisPlaybackService : MediaSessionService() {
     companion object {
         @Volatile var currentIndex: Int = -1
             private set
+
+        @Volatile var loopEnabled: Boolean = false
     }
 }

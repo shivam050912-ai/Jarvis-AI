@@ -6,6 +6,8 @@ from pathlib import Path
 
 _brain = None
 _music = None
+_app_data_dir = None
+_initialized_client_id = None
 
 
 def initialize(app_data_dir: str, jamendo_client_id: str = "") -> str:
@@ -18,16 +20,28 @@ def initialize(app_data_dir: str, jamendo_client_id: str = "") -> str:
     report_dir = root / "data" / "reports"
     report_dir.mkdir(parents=True, exist_ok=True)
     os.environ["JARVIS_REPORT_DIR"] = str(report_dir)
-    if str(jamendo_client_id or "").strip():
-        os.environ["JARVIS_JAMENDO_CLIENT_ID"] = str(jamendo_client_id).strip()
+    os.environ["JARVIS_JAMENDO_CLIENT_ID"] = str(jamendo_client_id or "").strip()
 
-    global _brain, _music
+    client_id = str(jamendo_client_id or "").strip()
+    resolved_root = str(root.resolve())
+
+    global _brain, _music, _app_data_dir, _initialized_client_id
+    if (
+        _brain is not None
+        and _music is not None
+        and _app_data_dir == resolved_root
+        and _initialized_client_id == client_id
+    ):
+        return "JARVIS 7.0.3 is ready. Existing session context has been preserved."
+
     from core.brain import JARVISBrain
     from music import MusicPlayer
     from music.android_backend import AndroidMedia3Backend
 
     _brain = JARVISBrain(report_dir=report_dir)
     _music = MusicPlayer(playback_backend=AndroidMedia3Backend())
+    _app_data_dir = resolved_root
+    _initialized_client_id = client_id
     return "JARVIS 7.0.3 is ready. Online music streaming is built in."
 
 
@@ -65,3 +79,59 @@ def refresh_knowledge() -> str:
     if result != 0:
         raise RuntimeError(f"Knowledge refresh failed with exit code {result}")
     return "DB updated"
+
+
+def get_library_items() -> str:
+    """Return real saved memory, knowledge and research-document metadata as JSON."""
+    import json
+
+    if _brain is None:
+        raise RuntimeError("JARVIS has not been initialized")
+
+    items = []
+    with _brain.memory.connect() as db:
+        rows = db.execute(
+            "SELECT topic, content, updated_at FROM facts ORDER BY updated_at DESC LIMIT 100"
+        ).fetchall()
+    for topic, content, updated_at in rows:
+        items.append({
+            "title": str(topic), "detail": str(content),
+            "category": "Stack Memory", "source": str(updated_at or "")
+        })
+
+    with _brain.knowledge.connect() as db:
+        rows = db.execute(
+            "SELECT topic, summary, source, updated_at FROM knowledge "
+            "ORDER BY updated_at DESC LIMIT 100"
+        ).fetchall()
+    for topic, summary, source, updated_at in rows:
+        items.append({
+            "title": str(topic), "detail": str(summary),
+            "category": "Knowledge", "source": str(source or updated_at or "")
+        })
+
+    with _brain.document_store.connect() as db:
+        rows = db.execute(
+            "SELECT title, description, source_url, updated_at FROM documents "
+            "ORDER BY updated_at DESC LIMIT 100"
+        ).fetchall()
+    for title, description, source_url, updated_at in rows:
+        items.append({
+            "title": str(title), "detail": str(description or source_url),
+            "category": "Research", "source": str(source_url or updated_at or "")
+        })
+
+    counts = {
+        "memory": len([item for item in items if item["category"] == "Stack Memory"]),
+        "knowledge": len([item for item in items if item["category"] == "Knowledge"]),
+        "research": len([item for item in items if item["category"] == "Research"]),
+    }
+    return json.dumps({"items": items, "counts": counts}, ensure_ascii=False)
+
+
+def set_auto_research(enabled: bool) -> bool:
+    """Toggle the existing Brain's automatic online-research fallback."""
+    if _brain is None:
+        raise RuntimeError("JARVIS has not been initialized")
+    _brain.auto_research = bool(enabled)
+    return _brain.auto_research

@@ -67,6 +67,7 @@ class JamendoProviderTests(unittest.TestCase):
         session = Mock()
         session.get.return_value = FakeResponse({"results": [
             {"id": 7, "name": "Open Song", "artist_name": "Artist", "audio": "https://stream.jamendo.com/song.mp3",
+             "audiodownload": "https://download.jamendo.com/song.mp3", "audiodownload_allowed": True,
              "shorturl": "https://www.jamendo.com/track/7", "duration": "203", "license_ccurl": "https://creativecommons.org/licenses/by/4.0/"},
             {"id": 8, "name": "Unsafe", "audio": "http://bad.example/song.mp3"},
         ]})
@@ -75,7 +76,20 @@ class JamendoProviderTests(unittest.TestCase):
         self.assertEqual(track.stream_url, "https://stream.jamendo.com/song.mp3")
         self.assertEqual(track.duration_seconds, 203)
         self.assertIn("creativecommons.org", track.license_url)
+        self.assertEqual(track.download_url, "https://download.jamendo.com/song.mp3")
+        self.assertTrue(track.download_allowed)
         self.assertEqual(session.get.call_args.kwargs["params"]["client_id"], "test-id")
+
+    def test_download_permission_is_required_and_audius_is_stream_only(self):
+        session = Mock()
+        session.get.return_value = FakeResponse({"results": [{
+            "id": 9, "name": "Restricted", "audio": "https://stream.jamendo.com/restricted.mp3",
+            "audiodownload": "https://download.jamendo.com/restricted.mp3",
+            "audiodownload_allowed": False,
+        }]})
+        track = JamendoProvider(client_id="test-id", session=session).search("restricted")[0]
+        self.assertFalse(track.download_allowed)
+        self.assertEqual(track.download_url, "https://download.jamendo.com/restricted.mp3")
 
 
 class CatalogTests(unittest.TestCase):

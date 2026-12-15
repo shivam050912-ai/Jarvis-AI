@@ -25,6 +25,12 @@ class VoiceAssistant:
             self.recognizer.check_available()
             TermuxMicrophone().check_available()
             self.speaker.check_available()
+            # Load the offline acoustic model before the first recording so
+            # model initialization is not charged to the first transcription.
+            loader = getattr(self.recognizer, "_load_model", None)
+            if callable(loader):
+                print("JARVIS: Preparing offline speech recognition...")
+                loader()
         except VoiceError as error:
             print(f"JARVIS voice setup: {error}")
             print("Run 'bash scripts/setup_voice_termux.sh' from the JARVIS folder.")
@@ -77,7 +83,12 @@ class VoiceAssistant:
                 print(f"Details: {error}")
                 continue
 
-            print(f"\nJARVIS: {answer}\n")
+            # A one-provider answer may already have been displayed by the
+            # brain's provisional-answer callback. Do not print it twice.
+            if getattr(brain, "last_provisional_answer", None) == answer:
+                brain.last_provisional_answer = None
+            else:
+                print(f"\nJARVIS: {answer}\n")
             self._speak_safely(answer)
             if intent == "exit":
                 return True

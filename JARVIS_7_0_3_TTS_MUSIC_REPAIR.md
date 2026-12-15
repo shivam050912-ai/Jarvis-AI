@@ -14,7 +14,9 @@
 - Mainstream/commercial song availability is not guaranteed because the current free catalog is limited; tracks returned by Audius can be played.
 - The Android APK's embedded Media3 backend is preserved.
 
-## Validation
+## Validation (historical checkpoint)
 - `python -m unittest discover -s tests -q`: 778 tests passed.
 - `python -m pytest -q --durations=10`: 778 passed, 91 subtests passed.
 - ZIP integrity checked after packaging.
+
+This note records the earlier 778-test checkpoint. The GitHub APK package adds numbered selection, current-track loop, provider-authorized downloads and Android Media3 bridge parity. See `JARVIS_7_0_3_VERIFICATION.txt` for the final package verification record.

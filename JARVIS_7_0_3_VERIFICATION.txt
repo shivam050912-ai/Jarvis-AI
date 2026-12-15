@@ -1,37 +1,33 @@
 JARVIS 7.0.3 — GitHub APK package verification
-==============================================
 
-Python validation
------------------
-- unittest: 785 tests passed with ResourceWarning treated as an error.
-- pytest: 785 passed, 91 subtests passed.
-- Python compileall: passed for root and Android-embedded Python source.
-- Seven Android-only music regression tests passed: ambiguous numbered selection, exact selection, invalid selection, redisplay choices, single-result auto-play, loop on/off and loop-without-track.
+Python verification
+- unittest: 799 passed.
+- pytest: 799 passed, 91 subtests passed.
+- Python compileall: passed.
+- Termux shell scripts: all passed `bash -n`.
+- Android XML resources and manifest: all parsed successfully.
+- Android embedded Python core: byte-for-byte matched against root modules; Android-only Media3 adapter separately tested.
+- Android music adapter tests: loop toggle, provider-authorized Jamendo download, and unsafe/unapproved download refusal passed.
 
-Android source validation
--------------------------
-- Native app module included: com.jarvis.privateassistant.
-- Chaquopy 17.2.0 configured for embedded Python 3.12; min Android API 24.
-- Android Gradle Plugin 8.13.2, Kotlin 2.2.21 and Media3 1.11.1 configured.
-- GitHub workflow provisions JDK 17, Python 3.12, Gradle 8.13, Android SDK Platform 36 and Build Tools 36.0.0.
-- App UI includes text input/send, voice input, chat transcript, music transport controls, loop control and research TXT export.
-- Media3 service supports background playback, queue controls, current-track repeat and queue repeat.
-- Android embedded research engine synchronized with the root focused-search implementation. Android-specific Media3 music adapter remains separate from Termux MPV playback.
-- Android manifest and vector launcher icon XML parsed successfully.
+Android source / workflow configuration
+- Native application ID: com.jarvis.privateassistant.
+- Android namespace: com.jarvis.app.
+- Minimum Android API: 24; compile SDK: 36; target SDK: 35.
+- Chaquopy 17.2.0 embeds Python 3.12; requests is installed by the Android Gradle build.
+- AndroidX Media3 ExoPlayer + MediaSession provide in-app playback and system media controls.
+- Main UI includes text input, system speech recognition, Android TextToSpeech, playback controls, repeat-one, provider-authorized download and research TXT export.
+- GitHub Actions workflow builds a debug APK, checks ZIP alignment and APK signature, and uploads the APK plus SHA-256 artifact.
+- Jamendo remains optional and uses the repository Actions secret JARVIS_JAMENDO_CLIENT_ID; Audius remains the no-key default provider.
 
-Package hygiene
----------------
-- Python bytecode and cache directories removed.
-- Local databases, API credentials, voice models, audio files and Android build outputs are excluded.
-- CHECKSUMS.sha256 regenerated for package files. A separate archive SHA-256 file is supplied beside the ZIP.
+Not verified in this runtime (must not be treated as passed)
+- This environment has no Gradle executable or Android SDK/build-tools, so an APK was not compiled here. The first GitHub Actions run is the authoritative Gradle/Android build check.
+- No physical Android device or emulator was available. Microphone permission, device speech-recognition availability/offline behavior, TextToSpeech voice availability, media notification/lock-screen behavior, DownloadManager destination behavior and real audio playback still need a device smoke test after the APK downloads.
+- Live Audius/Jamendo availability varies by region, provider status and catalog; tests use mocked provider responses.
 
-Not verified in this authoring environment
------------------------------------------
-- Android Gradle assembleDebug: not run because this environment has no Gradle executable or Android SDK. GitHub Actions is configured to perform this build on push to main or manual dispatch.
-- Physical-device checks: microphone permission/recognition, audible TTS, real provider availability, audio focus/media notification, document-picker export and background job execution require installation on the target Android device.
-- A production signing key is not embedded. GitHub Actions produces an installable debug-signed APK for personal testing; production signing/Play Store publishing requires the owner's protected signing credentials.
+Source snapshot
+- The package was assembled from the latest JARVIS source ZIP uploaded to this conversation. The phone's separate live Termux working directory is not mounted in this environment; any edits present only in that folder and not in the uploaded ZIP cannot be included or claimed as verified here.
 
-Preservation
-------------
-- Original phone directories and Build 06 baseline were not changed by this packaging operation.
-- No GitHub repository was accessed or modified.
+Scope / preservation
+- The source package retains the Python Brain, research/search, retrieval, Stack Memory, knowledge updater, Termux CLI, Vosk/Piper Termux setup, and local-file Termux playback sources.
+- Android uses the system SpeechRecognizer (offline preference) and Android TextToSpeech; Termux Vosk/Piper model files are not bundled in the APK.
+- Build 06 lock and historical release notes are retained. The user's live Termux project and legacy SEIA directories are not accessible from this packaging environment and were not modified.

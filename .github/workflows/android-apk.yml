@@ -2,84 +2,82 @@ name: Build JARVIS Android APK
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: jarvis-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-debug-apk:
+  debug-apk:
+    name: Build and verify installable debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Check out repository
+      - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Python for Chaquopy bytecode compilation
+      - name: Set up Python 3.12 for source and bridge validation
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
+
+      - name: Validate Android source mirror and regression suite
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python scripts/verify_android_source.py
+          python -W error::ResourceWarning -m unittest discover -s tests -q
+          python -m pytest -q
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+      - name: Install Android 36 SDK components
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
       - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.13"
+          gradle-version: '8.13'
 
-      - name: Validate Android project configuration
+      - name: Verify complete Android build toolchain
+        run: python scripts/verify_android_release.py --require-toolchain
+
+      - name: Build debug APK
         working-directory: android
-        run: gradle --no-daemon --version
+        env:
+          ORG_GRADLE_PROJECT_JARVIS_JAMENDO_CLIENT_ID: ${{ secrets.JARVIS_JAMENDO_CLIENT_ID }}
+        run: gradle --no-daemon --stacktrace assembleDebug
 
-      - name: Build installable debug APK
-        working-directory: android
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
-
-      - name: Verify APK output
+      - name: Verify APK exists, is aligned and signed
+        shell: bash
         run: |
-          test -s android/app/build/outputs/apk/debug/app-debug.apk
-          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/.android/sdk}}"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/36.0.0"
+          test -s "$APK"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          ls -lh "$APK" "$APK.sha256"
 
-      - name: Upload APK artifact
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-7.0.3-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: JARVIS-7.0.5-dev-Android-debug-APK
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 30
-
-  publish-tagged-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build-debug-apk
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: JARVIS-7.0.3-debug-apk
-          path: release-apk
-
-      - name: Attach APK to GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release-apk/app-debug.apk
-          generate_release_notes: true

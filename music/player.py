@@ -1,9 +1,4 @@
-"""Online-first music player with optional local playback in Termux CLI.
-
-The Android APK uses its embedded Media3 engine. The Termux CLI keeps the
-existing local-file player, because Termux:API's command accepts local files,
-not remote stream URLs.
-"""
+"""Online-first music discovery and playback for Termux and Android."""
 from __future__ import annotations
 
 import os
@@ -11,12 +6,17 @@ import re
 import shutil
 import signal
 import subprocess
+import urllib.error
+import urllib.request
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Callable
+from urllib.parse import urlsplit
 
 from music.online import MusicTrack, OnlineMusicCatalog
 
 AUDIO_EXTENSIONS = {".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wav", ".wma"}
+MAX_DOWNLOAD_BYTES = 150 * 1024 * 1024
+DOWNLOAD_CHUNK_BYTES = 64 * 1024
 
 
 def _default_music_roots() -> list[Path]:
@@ -32,6 +32,113 @@ def _default_music_roots() -> list[Path]:
             seen.add(str(root))
             result.append(root)
     return result
+
+
+def _safe_https_url(value: object) -> str:
+    url = str(value or "").strip()
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme.casefold() != "https" or not parsed.hostname:
+            return ""
+        if parsed.username or parsed.password or parsed.port not in (None, 443):
+            return ""
+    except (TypeError, ValueError):
+        return ""
+    return url
+
+
+def _download_directory() -> Path:
+    home = Path.home()
+    public_music = home / "storage" / "music"
+    if public_music.is_dir():
+        return public_music / "JARVIS Downloads"
+    return home / "JARVIS_Music_Downloads"
+
+
+def _safe_filename(value: str) -> str:
+    name = re.sub(r"[^A-Za-z0-9._ -]+", "", str(value or "")).strip(" .-")
+    name = re.sub(r"\s+", " ", name)[:100]
+    return name or "JARVIS track"
+
+
+class _HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _safe_https_url(newurl):
+            raise urllib.error.URLError("Download redirect was not a valid HTTPS URL")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _download_permitted_track(track: MusicTrack, directory: Path | None = None) -> Path:
+    """Download only Jamendo-authorized HTTPS files and keep attribution beside them."""
+    download_url = _safe_https_url(track.download_url)
+    host = urlsplit(download_url).hostname.casefold() if download_url else ""
+    if track.source.casefold() != "jamendo" or not track.download_allowed or not (host == "jamendo.com" or host.endswith(".jamendo.com")):
+        raise ValueError("This track is not marked as downloadable by its provider.")
+    target_dir = (directory or _download_directory()).expanduser()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    base = _safe_filename(f"{track.title} - {track.artist}")
+    if not base.casefold().endswith((".mp3", ".m4a", ".ogg", ".flac", ".wav")):
+        base += ".mp3"
+    candidate = target_dir / base
+    suffix = 2
+    while candidate.exists() or candidate.with_suffix(candidate.suffix + ".txt").exists():
+        candidate = target_dir / f"{Path(base).stem} ({suffix}){Path(base).suffix}"
+        suffix += 1
+
+    partial = candidate.with_name(candidate.name + ".part")
+    metadata = candidate.with_suffix(candidate.suffix + ".txt")
+    opener = urllib.request.build_opener(_HTTPSOnlyRedirectHandler())
+    request = urllib.request.Request(
+        track.download_url,
+        headers={"User-Agent": "JARVIS/7.0.3 music downloader", "Accept": "audio/*,application/octet-stream;q=0.9,*/*;q=0.1"},
+    )
+    try:
+        with opener.open(request, timeout=25) as response:
+            if not _safe_https_url(response.geturl()):
+                raise ValueError("The download server redirected to an unsafe URL.")
+            length = response.headers.get("Content-Length")
+            if length:
+                try:
+                    if int(length) > MAX_DOWNLOAD_BYTES:
+                        raise ValueError("The track is larger than the 150 MB download limit.")
+                except (TypeError, ValueError) as error:
+                    if isinstance(error, ValueError) and "150 MB" in str(error):
+                        raise
+            total = 0
+            with partial.open("xb") as output:
+                while True:
+                    chunk = response.read(DOWNLOAD_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_DOWNLOAD_BYTES:
+                        raise ValueError("The track exceeded the 150 MB download limit.")
+                    output.write(chunk)
+        if total == 0:
+            raise ValueError("The download server returned an empty audio file.")
+        # Hard-link creation is atomic and does not overwrite an existing file.
+        os.link(partial, candidate)
+        partial.unlink(missing_ok=True)
+        attribution = [
+            f"Title: {track.title}",
+            f"Artist: {track.artist}",
+            f"Source: {track.source}",
+        ]
+        if track.permalink:
+            attribution.append(f"Track page: {track.permalink}")
+        if track.license_url:
+            attribution.append(f"License: {track.license_url}")
+        try:
+            with metadata.open("x", encoding="utf-8") as output:
+                output.write("\n".join(attribution) + "\n")
+        except Exception:
+            candidate.unlink(missing_ok=True)
+            raise
+        return candidate
+    except Exception:
+        partial.unlink(missing_ok=True)
+        metadata.unlink(missing_ok=True)
+        raise
 
 
 class LocalMusicPlayer:
@@ -121,7 +228,7 @@ class LocalMusicPlayer:
 
 
 class TermuxMPVBackend:
-    """Play remote catalog streams in Termux with mpv (audio-only)."""
+    """Play remote catalog streams in Termux with MPV (audio-only)."""
 
     def __init__(self, executable: str | None = None):
         self.executable = executable or shutil.which("mpv")
@@ -130,20 +237,25 @@ class TermuxMPVBackend:
         self.tracks: list[MusicTrack] = []
         self.index = -1
         self.process = None
+        self.loop_enabled = False
 
     def _start(self, track: MusicTrack) -> None:
-        if not track.stream_url.startswith("https://"):
+        if not _safe_https_url(track.stream_url):
             raise RuntimeError("The music source did not provide a secure HTTPS stream.")
         self.stop()
+        args = [self.executable, "--no-video", "--no-terminal", "--really-quiet", f"--title=JARVIS - {track.display_name}"]
+        if self.loop_enabled:
+            args.append("--loop-file=inf")
+        args.append(track.stream_url)
         self.process = subprocess.Popen(
-            [self.executable, "--no-video", "--no-terminal", "--really-quiet",
-             f"--title=JARVIS - {track.display_name}", track.stream_url],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
 
     def play(self, url: str, title: str, artist: str = "") -> None:
-        self._start(MusicTrack("direct", title, artist, url, "Online"))
+        self.tracks = [MusicTrack("direct", title, artist, url, "Online")]
+        self.index = 0
+        self._start(self.tracks[0])
 
     def play_queue(self, tracks, index: int = 0) -> None:
         self.tracks = list(tracks)
@@ -167,6 +279,16 @@ class TermuxMPVBackend:
         self.index = (self.index - 1) % len(self.tracks)
         self._start(self.tracks[self.index])
 
+    def toggle_loop(self) -> bool:
+        self.loop_enabled = not self.loop_enabled
+        if self.tracks and 0 <= self.index < len(self.tracks):
+            self._start(self.tracks[self.index])
+        return self.loop_enabled
+
+    def download(self, track: MusicTrack) -> str:
+        path = _download_permitted_track(track)
+        return f"Download complete: {path}"
+
     def pause(self) -> None:
         if self.process is None or self.process.poll() is not None:
             raise RuntimeError("No online song is currently playing.")
@@ -189,12 +311,7 @@ class TermuxMPVBackend:
 
 
 class MusicPlayer:
-    """Online-first music search and playback controller.
-
-    Pass `playback_backend` when running in the Android APK. Explicit `roots`
-    with no catalog/backend retains the old local-only constructor behavior for
-    backwards compatibility with existing Python integrations and tests.
-    """
+    """Online-first music search, numbered selection, playback and controls."""
 
     def __init__(self, roots=None, runner: Callable = subprocess.run, command="termux-media-player",
                  catalog=None, playback_backend=None, local_player=None):
@@ -209,6 +326,27 @@ class MusicPlayer:
         self.playlist: list[MusicTrack] = []
         self.index = -1
         self.last_errors: list[str] = []
+        self.awaiting_selection = False
+
+    @staticmethod
+    def _options_text(tracks: list[MusicTrack]) -> str:
+        return "Choose a track by entering its number:\n" + "\n".join(
+            f"{index + 1}. {track.display_name} [{track.source}]" for index, track in enumerate(tracks[:8])
+        )
+
+    def options(self) -> str:
+        if not self.playlist:
+            return "There is no music search list to show. Search for a song first."
+        return self._options_text(self.playlist)
+
+    def select_track(self, number: int) -> str:
+        if not self.awaiting_selection:
+            return "There is no pending song selection. Search for a song first."
+        if number < 1 or number > len(self.playlist):
+            return f"Please choose a number from 1 to {len(self.playlist)}."
+        self.index = number - 1
+        self.awaiting_selection = False
+        return self._play_track(self.playlist[self.index])
 
     def _play_track(self, track: MusicTrack) -> str:
         if self.playback_backend is None:
@@ -233,6 +371,7 @@ class MusicPlayer:
             return f"Online music search failed: {error}"
         self.last_errors = list(getattr(self.catalog, "last_errors", []))
         if not tracks:
+            self.playlist, self.index, self.awaiting_selection = [], -1, False
             if self.last_errors:
                 return (
                     "Online music search is temporarily unavailable. Check your internet connection "
@@ -241,8 +380,14 @@ class MusicPlayer:
             if query.strip():
                 return f"I couldn't find '{query}' in the connected online music catalogs. These catalogs do not include every commercial release."
             return "I couldn't load online music recommendations right now. Please try again when the connection is available."
-        self.playlist, self.index = tracks, 0
-        return self._play_track(tracks[0])
+        self.playlist = list(tracks[:8])
+        if len(self.playlist) > 1:
+            self.index = -1
+            self.awaiting_selection = True
+            return self._options_text(self.playlist)
+        self.index = 0
+        self.awaiting_selection = False
+        return self._play_track(self.playlist[0])
 
     def play(self, query: str = "") -> str:
         if self._legacy_local_mode:
@@ -253,11 +398,15 @@ class MusicPlayer:
         tracks = self.catalog.search(query)
         self.last_errors = list(getattr(self.catalog, "last_errors", []))
         if not tracks:
+            self.playlist, self.index, self.awaiting_selection = [], -1, False
             if self.last_errors:
                 return "Online music search is temporarily unavailable. Check your internet connection and try again."
             return f"I couldn't find '{query}' in the connected online music catalogs."
+        self.playlist = list(tracks[:8])
+        self.index = -1
+        self.awaiting_selection = True
         return "Online matches:\n" + "\n".join(
-            f"{index + 1}. {track.display_name} [{track.source}]" for index, track in enumerate(tracks[:8])
+            f"{index + 1}. {track.display_name} [{track.source}]" for index, track in enumerate(self.playlist)
         )
 
     def _sync_backend_index(self) -> None:
@@ -275,6 +424,8 @@ class MusicPlayer:
     def next(self) -> str:
         if self._legacy_local_mode:
             return self.local_player.next()
+        if self.awaiting_selection:
+            return "Choose a song number before using the playback controls."
         if not self.playlist:
             return "There is no online music queue. Play a song first."
         self._sync_backend_index()
@@ -291,6 +442,8 @@ class MusicPlayer:
     def previous(self) -> str:
         if self._legacy_local_mode:
             return self.local_player.previous()
+        if self.awaiting_selection:
+            return "Choose a song number before using the playback controls."
         if not self.playlist:
             return "There is no online music queue. Play a song first."
         self._sync_backend_index()
@@ -337,9 +490,49 @@ class MusicPlayer:
         except Exception as error:
             return f"Could not stop music: {error}"
 
+    def toggle_loop(self) -> str:
+        if self._legacy_local_mode:
+            return "Single-track loop is not supported by the Termux:API local-file controller."
+        if not self.playlist or self.awaiting_selection or self.index < 0:
+            return "Play a song first, then toggle single-track loop."
+        method = getattr(self.playback_backend, "toggle_loop", None) if self.playback_backend else None
+        if not callable(method):
+            return "Single-track loop is available during online playback in the JARVIS app or MPV."
+        try:
+            enabled = bool(method())
+            return "Single-track loop enabled." if enabled else "Single-track loop disabled."
+        except Exception as error:
+            return f"Could not change loop mode: {error}"
+
+    def download_current(self) -> str:
+        if self.awaiting_selection or not self.playlist or not (0 <= self.index < len(self.playlist)):
+            return "Choose and start a song before requesting a download."
+        track = self.playlist[self.index]
+        download_url = _safe_https_url(track.download_url)
+        host = urlsplit(download_url).hostname.casefold() if download_url else ""
+        if track.source.casefold() != "jamendo" or not track.download_allowed or not (host == "jamendo.com" or host.endswith(".jamendo.com")):
+            return "This track is not marked as downloadable by its provider; no audio was saved."
+        method = getattr(self.playback_backend, "download", None) if self.playback_backend else None
+        if not callable(method):
+            return "A permitted download is available, but this playback backend does not support saving files."
+        try:
+            return str(method(track))
+        except Exception as error:
+            return f"The track could not be downloaded: {error}"
+
     def handle(self, text: str) -> tuple[bool, str]:
         value = text.strip()
         lowered = value.casefold()
+        if self.awaiting_selection:
+            match = re.fullmatch(r"(?:option\s+|#)?(\d{1,2})", lowered)
+            if match:
+                return True, self.select_track(int(match.group(1)))
+        if lowered in {":options", "options", "show options", "show song options"}:
+            return True, self.options()
+        if lowered in {":loop", "loop", "loop music", "toggle loop"}:
+            return True, self.toggle_loop()
+        if lowered in {":download", "download", "download song", "download current song"}:
+            return True, self.download_current()
         if lowered in {"pause", "pause music", "music pause"}:
             return True, self.pause()
         if lowered in {"resume", "resume music", "continue music", "continue playing"}:

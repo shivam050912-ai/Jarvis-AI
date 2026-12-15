@@ -24,6 +24,8 @@ class MusicTrack:
     artwork_url: str = ""
     duration_seconds: int = 0
     license_url: str = ""
+    download_url: str = ""
+    download_allowed: bool = False
 
     @property
     def display_name(self) -> str:
@@ -168,6 +170,9 @@ class JamendoProvider:
                 artwork_url=_safe_https_url(item.get("image")),
                 duration_seconds=_duration(item.get("duration")),
                 license_url=_safe_https_url(item.get("license_ccurl")),
+                download_url=_safe_https_url(item.get("audiodownload")),
+                download_allowed=str(item.get("audiodownload_allowed", "")).strip().casefold()
+                    in {"1", "true", "yes"},
             ))
         return tracks
 

@@ -1,49 +1,59 @@
-# JARVIS 7.0.3 Android App
+# JARVIS Android — Dark Aurora (7.0.5-dev)
 
-The Android app embeds the JARVIS Python Brain with Chaquopy and plays supported online audio inside the app using AndroidX Media3 (ExoPlayer + MediaSession). Users do not need MPV, VLC, Termux:API or a separate music player for online streaming.
+This Android app wraps the existing JARVIS Python Brain in a native Jetpack Compose interface and targets Android 16 (API 36) for current platform and Google Play submission requirements. The project keeps the original local-first intelligence, SQLite memory, search/research pipeline, speech hooks and Android Media3 player rather than replacing them with a hosted AI API.
 
-## Automated GitHub APK build
+## Current app surfaces
 
-The repository includes `.github/workflows/android-apk.yml`. Push the extracted repository contents to the `main` branch or run **Build JARVIS Android APK** manually from GitHub Actions. The workflow provisions JDK 17, Gradle 8.13 and Android SDK Platform 36 / Build Tools 36.0.0, then runs:
+- **Chat:** existing Python Brain, voice input, text-to-speech, music commands and research-report export.
+- **History:** locally persisted recent chat transcript, search and safe clear with confirmation.
+- **Library:** live Stack Memory, knowledge and ingested research items from the existing SQLite database.
+- **Research:** runs the existing `research <query>` pipeline and keeps the latest completed report in app-private storage for later export.
+- **Settings:** persistent automatic voice replies and automatic online research controls.
+- **Dark Aurora UI:** reusable Compose components, animated JARVIS core, thinking indicator and message entrance transitions; edge-to-edge is explicitly configured with safe-drawing insets.
 
-```bash
-gradle --no-daemon :app:assembleDebug
-```
+## Privacy and permission behavior
 
-The resulting APK is uploaded as the `JARVIS-7.0.3-debug-apk` workflow artifact. A `v*` tag also attaches the APK to a GitHub Release. The local build output is `app/build/outputs/apk/debug/app-debug.apk`.
+- Microphone permission is requested only when the user taps the Voice control. Denying it does not disable text chat.
+- Voice recognition remains in an active session through the final-result callback after the user stops speaking. A second tap cancels that pending result instead of starting a competing recognizer; late callbacks from cancelled sessions are ignored.
+- Notification permission is not requested at launch. Background knowledge refresh can still run if notifications are denied; the success notification may be suppressed by Android.
+- No broad external-storage permission is declared. Report export uses Android's document picker. Music downloads use the shared Music directory on Android 10+ and app-specific external storage on older Android releases.
+- Conversation history, settings and the last completed research report are stored locally in app-private storage.
+- Online access is used for fresh research and connected media/search providers. No hosted AI model or paid AI API is introduced.
 
-## Local build requirements
+## Build requirements
 
 - JDK 17
 - Gradle 8.13
 - Android SDK Platform 36 and Build Tools 36.0.0
-- Internet access to Google Maven, Maven Central, Chaquopy's Maven/Python package repositories and online providers
+- Network access to Google Maven, Maven Central, Chaquopy repositories and Python package repositories
 
-## App capabilities
+From this directory, using an installed Gradle 8.13 distribution:
 
-- Local Python Brain, SQLite Stack Memory, online research and source-aware answers.
-- Text input and send, device speech recognition with an offline preference, and Android TextToSpeech in `en-IN`.
-- Research report export using Android's document picker.
-- Audius online search/streaming by default; optional Jamendo support with an owner-provided developer client ID.
-- Multiple song results are shown as numbered choices. Enter the selected number to start playback.
-- Playback controls: previous, pause, resume, next and stop. `:loop` toggles repeat-current-track; turning it off restores queue repeat.
-- Background playback and system media controls through MediaSession.
-- A network-constrained five-day knowledge refresh job.
+```bash
+gradle --no-daemon --stacktrace assembleDebug
+```
 
-## Music catalogue and downloads
+The debug APK is written to:
 
-Audius is the default read-only search/stream provider. Jamendo is optional and requires the app owner's developer client ID. These catalogues do not guarantee every commercial or Bollywood release. JARVIS streams HTTPS URLs and does not save remote tracks in this Android build. Track availability, provider rate limits and territorial restrictions are controlled by each provider.
+`app/build/outputs/apk/debug/app-debug.apk`
 
-To include Jamendo in a local build, add `JARVIS_JAMENDO_CLIENT_ID=your-client-id` to your user-level `~/.gradle/gradle.properties`; never commit the ID. GitHub Actions builds work without the optional Jamendo ID and use Audius by default.
+Optional Jamendo provider configuration is supplied through the Gradle project property `JARVIS_JAMENDO_CLIENT_ID` (the CI workflow reads the `JARVIS_JAMENDO_CLIENT_ID` repository secret). The app can build with an empty value; provider-dependent functions may be unavailable.
 
-## Voice and data
+## Verification and release status
 
-Android voice input uses the device's installed SpeechRecognizer with an offline preference; actual offline operation depends on the device's recognition service. Answers are spoken using Android TextToSpeech. Termux Vosk/Piper models remain outside the APK.
+Before the APK build, GitHub Actions validates the embedded Python source mirror, rejects cached host bytecode in the Chaquopy source set, runs the complete Python regression suite, and verifies that JDK, Gradle and Android SDK/build-tools are installed. You can run the same source/toolchain preflight locally with:
 
-Python databases, knowledge cache and report working files are stored under app-private storage. Export Research TXT copies the latest report through Android's document picker. The legacy `~/SEIA` database is not imported or modified.
+```bash
+python scripts/verify_android_release.py
+```
 
-## Signing and device checks
+To require a complete local Android toolchain, use `python scripts/verify_android_release.py --require-toolchain`. The source package's Python regression suite is run with:
 
-The automated build produces an installable debug-signed APK for personal use. A production signing key is deliberately not embedded in the repository; configure protected GitHub secrets and a separate release-signing step before public/production distribution.
+```bash
+python -W error::ResourceWarning -m unittest discover -s tests -q
+python -m pytest -q
+```
 
-The authoring environment cannot emulate a physical Android device. After the first GitHub build, install the APK and test first launch, permissions, text questions, voice input/output, real music streaming, media notification controls, report export and scheduled background refresh on the target phone.
+The GitHub Actions workflow at `.github/workflows/android-apk.yml` builds a debug APK, verifies zip alignment and APK signature, and uploads the artifact. It has not been run from this workspace.
+
+**Important:** this source snapshot has not yet passed a real Android Gradle build, install, emulator test or physical-phone smoke test. Kotlin parser checks and Python tests do not prove that an APK compiles or that UI, voice, notifications and Media3 playback work on a device. A successful CI build and a device smoke test are still release gates. This package is not a Play Store production-signed release.
